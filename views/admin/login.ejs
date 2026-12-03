@@ -9,7 +9,7 @@
     <p class="auth__subtitle">Manage projects, experience and profile.</p>
 
     <% if (errors._) { %>
-      <div class="form-error form-error--banner"><%= errors._ %></div>
+      <div class="form-error form-error--banner" role="alert"><%= errors._ %></div>
     <% } %>
 
     <form method="post" action="/admin/login" class="form" novalidate>

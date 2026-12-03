@@ -58,6 +58,9 @@ function applyMeta(msg: HTMLElement, meta: MessageMeta): void {
   msg.insertBefore(line, msg.firstChild);
 }
 
+/** Server `reason` codes after which the same question can simply be sent again. */
+const RETRYABLE = new Set(['error', 'busy', 'capacity', 'rate_limited', 'invalid_input']);
+
 export function initInterviewChat(): void {
   const root = document.querySelector<HTMLElement>('[data-interview-chat]');
   if (!root) return;
@@ -117,10 +120,20 @@ export function initInterviewChat(): void {
     const text = (input.value || '').trim();
     if (!text || input.disabled) return;
 
-    addMessage('user', text);
+    const sent = addMessage('user', text);
     const pending = addMessage('assistant', '…', { pending: true });
     input.value = '';
     enable(false);
+
+    /** Nothing was consumed: take the optimistic bubbles back and let them retry. */
+    const retry = (message: string): void => {
+      sent.remove();
+      pending.remove();
+      input.value = text;
+      enable(true);
+      if (note) note.textContent = message;
+      input.focus();
+    };
 
     fetch('/interview/message', {
       method: 'POST',
@@ -131,9 +144,8 @@ export function initInterviewChat(): void {
       },
       body: 'message=' + encodeURIComponent(text),
     })
-      .then((res) => res.json().then((data: MessageResponse) => ({ status: res.status, data })))
-      .then((result) => {
-        const data = result.data || {};
+      .then((res) => res.json() as Promise<MessageResponse>)
+      .then((data) => {
         const body = pending.querySelector<HTMLElement>('.chat-msg__body');
         if (data.ok) {
           pending.classList.remove('is-pending');
@@ -152,24 +164,19 @@ export function initInterviewChat(): void {
           return;
         }
 
-        // Not OK — replace the pending bubble with the server's note.
-        pending.classList.remove('is-pending');
-        if (body) body.textContent = data.error || 'Sorry, something went wrong.';
-        if (data.reason === 'limit') {
-          lockComposer(data.error);
-        } else if (data.reason === 'error' || data.reason === 'capacity') {
-          enable(true); // retryable
-          if (note && data.error) note.textContent = data.error;
-        } else {
-          // expired / revoked / disabled / invalid — session is over.
-          lockComposer(data.error);
+        const message = data.error || 'Sorry, something went wrong.';
+        if (RETRYABLE.has(data.reason ?? '')) {
+          retry(message);
+          return;
         }
+        // limit / expired / revoked / disabled / invalid — the session is over.
+        pending.classList.remove('is-pending');
+        if (body) body.textContent = message;
+        lockComposer(message);
       })
       .catch(() => {
-        pending.classList.remove('is-pending');
-        const body = pending.querySelector<HTMLElement>('.chat-msg__body');
-        if (body) body.textContent = 'Network error — please try again.';
-        enable(true);
+        // Offline, or a response that was not JSON (e.g. a proxy error page).
+        retry('Could not reach the server — please try again.');
       });
   });
 
@@ -179,27 +186,28 @@ export function initInterviewChat(): void {
   // and can still hit Send to hear it in my own words.
   root.querySelectorAll<HTMLButtonElement>('.suggestion-chip').forEach((chip) => {
     chip.addEventListener('click', () => {
+      if (!input.disabled) input.value = chip.getAttribute('data-q') || '';
       if (chip.hasAttribute('data-ai-q')) openModal();
-      if (input.disabled) return;
-      input.value = chip.getAttribute('data-q') || '';
-      input.focus();
+      else if (!input.disabled) input.focus();
     });
   });
 
   // "How this AI works" popout.
   const modal = root.querySelector<HTMLElement>('[data-ai-modal]');
   const infoBtn = root.querySelector<HTMLButtonElement>('[data-ai-info]');
+  let lastFocused: HTMLElement | null = null;
   function openModal(): void {
-    if (modal) {
-      modal.hidden = false;
-      document.body.classList.add('modal-open');
-    }
+    if (!modal || !modal.hidden) return;
+    lastFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    modal.hidden = false;
+    document.body.classList.add('modal-open');
+    modal.querySelector<HTMLElement>('[data-modal-close]')?.focus();
   }
   function closeModal(): void {
-    if (modal) {
-      modal.hidden = true;
-      document.body.classList.remove('modal-open');
-    }
+    if (!modal || modal.hidden) return;
+    modal.hidden = true;
+    document.body.classList.remove('modal-open');
+    lastFocused?.focus();
   }
   if (infoBtn) infoBtn.addEventListener('click', openModal);
   if (modal) {

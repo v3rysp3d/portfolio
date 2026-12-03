@@ -55,7 +55,7 @@
   font-size: 0.6rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--faint);
+  color: var(--muted);
   margin-top: 0.55rem;
 }
 .stat-card--accent {
@@ -105,7 +105,7 @@
 }
 .proof-strip__foot {
   margin-top: 0.8rem;
-  color: var(--faint);
+  color: var(--muted);
 }
 .proof-strip:hover .stat-card {
   border-color: var(--line-2);
@@ -389,7 +389,7 @@ html:not(.motion-ok) .meter__fill {
   color: var(--ok);
 }
 .version-row__delta--flat {
-  color: var(--faint);
+  color: var(--muted);
 }
 .version-row__delta--down {
   color: var(--danger);

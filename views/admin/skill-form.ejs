@@ -6,15 +6,15 @@
     <h1 class="admin__title"><%= mode === 'new' ? 'New skill' : 'Edit skill' %></h1>
   </header>
 
-  <% if (errors._) { %><div class="form-error form-error--banner"><%= errors._ %></div><% } %>
+  <% if (errors._) { %><div class="form-error form-error--banner" role="alert"><%= errors._ %></div><% } %>
 
   <form method="post" action="<%= actionUrl %>" class="form form--card" novalidate>
     <input type="hidden" name="_csrf" value="<%= csrfToken() %>" />
 
     <div class="field">
       <label class="field__label" for="name">Name <span class="req">*</span></label>
-      <input class="input" id="name" name="name" value="<%= form.name || '' %>" required />
-      <% if (errors.name) { %><p class="form-error"><%= errors.name %></p><% } %>
+      <input class="input" id="name" <% if (errors.name) { %>aria-invalid="true" aria-describedby="name-error"<% } %> name="name" value="<%= form.name || '' %>" required />
+      <% if (errors.name) { %><p class="form-error" id="name-error"><%= errors.name %></p><% } %>
     </div>
 
     <div class="field">

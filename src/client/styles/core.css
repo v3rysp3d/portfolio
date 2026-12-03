@@ -1210,7 +1210,7 @@ body::before {
     background 0.25s var(--ease);
 }
 .input::placeholder {
-  color: var(--faint);
+  color: var(--muted);
 }
 .input:focus {
   outline: none;
@@ -1431,7 +1431,7 @@ body[data-menu-open] {
   max-width: 720px;
 }
 .field__optional {
-  color: var(--faint);
+  color: var(--muted);
   font-weight: 400;
   font-size: 0.85em;
 }
@@ -1866,7 +1866,7 @@ body.modal-open {
   position: absolute;
   bottom: -0.7rem;
   font-size: 0.6rem;
-  color: var(--faint);
+  color: var(--muted);
   font-family: var(--font-mono);
   letter-spacing: 0.04em;
   white-space: nowrap;

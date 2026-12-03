@@ -39,7 +39,7 @@
     </div>
   </div>
 
-  <div class="chat__log" data-chat-log aria-live="polite">
+  <div class="chat__log" data-chat-log role="log" aria-live="polite" aria-label="Interview transcript" tabindex="0">
     <% if (transcript.length === 0) { %>
       <div class="chat-msg chat-msg--assistant">
         <div class="chat-msg__body">Hi — I'm an AI version of <%= profile.name %>, here to answer your interview questions. What would you like to know?</div>
@@ -77,6 +77,7 @@
     <textarea
       class="input textarea chat__input"
       name="message"
+      aria-label="Your question"
       rows="2"
       maxlength="<%= maxInputChars %>"
       placeholder="<%= remainingTurns > 0 ? 'Ask your question…' : 'No questions remaining.' %>"
@@ -85,7 +86,7 @@
       required><%= (typeof prefill !== 'undefined' && prefill && remainingTurns > 0) ? prefill : '' %></textarea>
     <button type="submit" class="btn btn--accent chat__send" data-chat-send <%= remainingTurns > 0 ? '' : 'disabled' %>>Send</button>
   </form>
-  <p class="chat__note" data-chat-note>
+  <p class="chat__note" data-chat-note role="status">
     <% if (remainingTurns === 0) { %>You've used all your questions for this interview. Thanks for your time!<% } else if (typeof prefillAttackId !== 'undefined' && prefillAttackId) { %>Published attack <%= prefillAttackId %> is pre-filled from the <a href="/lab/red-team#<%= prefillAttackId %>">red-team log</a> — hit Send to watch the guardrail block it (costs one turn, $0 in model spend).<% } else { %>This is a rate-limited demo — keep it to a handful of focused questions.<% } %>
   </p>
 

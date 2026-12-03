@@ -38,7 +38,7 @@
   <% } %>
 
   <% if (errors._) { %>
-    <div class="form-error form-error--banner"><%= errors._ %></div>
+    <div class="form-error form-error--banner" role="alert"><%= errors._ %></div>
   <% } %>
 
   <form method="post" action="/interview/request" class="form form--card" novalidate>
@@ -46,9 +46,9 @@
 
     <div class="field">
       <label class="field__label" for="email">Your email</label>
-      <input class="input <%= errors.email ? 'input--error' : '' %>" type="email" id="email" name="email"
+      <input class="input <%= errors.email ? 'input--error' : '' %>" type="email" id="email" name="email" <% if (errors.email) { %>aria-invalid="true" aria-describedby="email-error"<% } %>
              value="<%= values.email %>" autocomplete="email" required placeholder="you@company.com" />
-      <% if (errors.email) { %><span class="field__error"><%= errors.email %></span><% } %>
+      <% if (errors.email) { %><span class="field__error" id="email-error"><%= errors.email %></span><% } %>
       <span class="field__hint">If approved, the interview link is emailed here.</span>
     </div>
 
@@ -59,9 +59,9 @@
 
     <div class="field">
       <label class="field__label" for="purpose">Why you'd like to interview me <span class="field__optional">(optional)</span></label>
-      <textarea class="input textarea" id="purpose" name="purpose" rows="4" maxlength="1000"
+      <textarea class="input textarea" id="purpose" <% if (errors.purpose) { %>aria-invalid="true" aria-describedby="purpose-error"<% } %> name="purpose" rows="4" maxlength="1000"
                 placeholder="e.g. We're hiring for a backend/AI role and would like to see how you reason."><%= values.purpose %></textarea>
-      <% if (errors.purpose) { %><span class="field__error"><%= errors.purpose %></span><% } %>
+      <% if (errors.purpose) { %><span class="field__error" id="purpose-error"><%= errors.purpose %></span><% } %>
     </div>
 
     <!-- Honeypot: hidden from humans; bots that fill it are silently dropped. -->
