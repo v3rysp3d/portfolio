@@ -69,7 +69,7 @@
                 <span class="cv-entry__company"><%= item.company %></span>
                 <% if (item.location) { %><span class="cv-entry__loc">· <%= item.location %></span><% } %>
               </p>
-              <% if (item.summary) { %><p class="cv-entry__summary"><%= item.summary %></p><% } %>
+              <% if (item.summary) { %><div class="cv-entry__summary"><%- helpers.paragraphsHtml(item.summary) %></div><% } %>
               <% if (item.highlights && item.highlights.length > 0) { %>
                 <ul class="highlight-list">
                   <% item.highlights.forEach((highlight) => { %><li><%= highlight %></li><% }) %>

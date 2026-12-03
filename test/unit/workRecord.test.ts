@@ -2,11 +2,20 @@ import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import {
   applyContentPacks,
+  HIGHLIGHTS_V1,
+  ICT_HIGHLIGHTS_PACK,
   LEGACY_SEED,
   type ContentRepositories,
 } from '../../src/db/contentPacks';
 import type { Database } from '../../src/db/Database';
-import { ICT_EXPERIENCE, ICT_PROJECTS, ICT_SKILLS, ICT_WORK_RECORD } from '../../src/db/ictContent';
+import {
+  ICT_EXPERIENCE,
+  ICT_LEDE,
+  ICT_PROGRESSION,
+  ICT_PROJECTS,
+  ICT_SKILLS,
+  ICT_WORK_RECORD,
+} from '../../src/db/ictContent';
 import { RESUME_PROFILE, RESUME_TIMELINE } from '../../src/db/resumeData';
 import {
   formatFigureLines,
@@ -155,8 +164,23 @@ describe('content packs', () => {
     for (const skill of ICT_SKILLS) assert.ok(skills.includes(skill.name.toLowerCase()));
   });
 
-  it('replaces the role and bio an older seed wrote, when nobody has edited them', () => {
-    repos.profiles.upsert({ ...RESUME_PROFILE, bio: LEGACY_SEED.bio });
+  /** The Associate entry exactly as the first seed wrote it. */
+  const seededEarlierRole = {
+    ...ICT_EXPERIENCE,
+    role: LEGACY_SEED.earlierRole,
+    summary: LEGACY_SEED.earlierSummary,
+    highlights: [],
+    startDate: 'Aug 2025',
+    endDate: 'Apr 2026',
+    sortOrder: 5,
+  };
+
+  it('merges the two roles an older seed wrote into one entry showing the progression', () => {
+    repos.profiles.upsert({
+      ...RESUME_PROFILE,
+      headline: LEGACY_SEED.headline,
+      bio: LEGACY_SEED.bio,
+    });
     const legacy = repos.experiences.create({
       ...ICT_EXPERIENCE,
       role: LEGACY_SEED.currentRole,
@@ -165,15 +189,60 @@ describe('content packs', () => {
       startDate: 'Apr 2026',
       sortOrder: 4,
     });
+    repos.experiences.create(seededEarlierRole);
 
     apply();
 
-    const updated = repos.experiences.findById(legacy.id);
-    assert.equal(updated?.role, ICT_EXPERIENCE.role);
-    assert.equal(updated?.startDate, 'Nov 2025');
-    assert.equal(updated?.sortOrder, 4, 'keeps its place in the timeline');
-    assert.equal(repos.experiences.findAll().length, 1);
+    const entries = repos.experiences.findAll();
+    assert.equal(entries.length, 1, 'no overlapping second ICT entry');
+    assert.equal(entries[0].id, legacy.id);
+    assert.equal(entries[0].role, 'AI Implementation Specialist, Innovation team');
+    assert.equal(entries[0].startDate, 'Aug 2025');
+    assert.equal(entries[0].endDate, null);
+    assert.equal(entries[0].sortOrder, 4, 'keeps its place in the timeline');
+    assert.ok(entries[0].summary?.startsWith(ICT_PROGRESSION));
+    assert.ok(entries[0].summary?.endsWith(ICT_LEDE));
+    assert.match(ICT_PROGRESSION, /Associate AI Software Engineer.*promoted within 8 months/);
+    assert.equal(repos.profiles.get()?.headline, RESUME_PROFILE.headline);
     assert.equal(repos.profiles.get()?.bio, RESUME_PROFILE.bio);
+  });
+
+  it('upgrades a database that already had the first highlights pack', () => {
+    repos.packs.markApplied(ICT_HIGHLIGHTS_PACK);
+    repos.profiles.upsert({
+      ...RESUME_PROFILE,
+      headline: LEGACY_SEED.headline,
+      bio: HIGHLIGHTS_V1.bio,
+    });
+    repos.workRecords.upsert({ ...ICT_WORK_RECORD, meta: HIGHLIGHTS_V1.meta });
+    repos.experiences.create({
+      ...ICT_EXPERIENCE,
+      role: HIGHLIGHTS_V1.role,
+      startDate: HIGHLIGHTS_V1.startDate,
+      summary: ICT_LEDE,
+    });
+    repos.experiences.create(seededEarlierRole);
+
+    assert.equal(apply().length, 3);
+
+    const work = repos.experiences.findByKind('work');
+    assert.equal(work.length, 1);
+    assert.equal(work[0].role, ICT_EXPERIENCE.role);
+    assert.equal(work[0].startDate, 'Aug 2025');
+    assert.deepEqual(work[0].highlights, ICT_EXPERIENCE.highlights);
+    assert.equal(repos.workRecords.get()?.meta, ICT_WORK_RECORD.meta);
+    assert.equal(repos.profiles.get()?.headline, 'AI Software Engineer');
+    assert.equal(repos.profiles.get()?.bio, RESUME_PROFILE.bio);
+  });
+
+  it('keeps an earlier-role entry or a headline that was edited by hand', () => {
+    repos.profiles.upsert({ ...RESUME_PROFILE, headline: 'My own headline' });
+    repos.experiences.create({ ...seededEarlierRole, summary: 'Reworded by hand.' });
+
+    apply();
+
+    assert.equal(repos.experiences.findByKind('work').length, 2);
+    assert.equal(repos.profiles.get()?.headline, 'My own headline');
   });
 
   it('never overwrites content edited in the admin panel', () => {
@@ -198,7 +267,7 @@ describe('content packs', () => {
   });
 
   it('applies once: content removed afterwards stays removed', () => {
-    assert.equal(apply().length, 5);
+    assert.equal(apply().length, 7);
     repos.workRecords.delete();
     for (const project of repos.projects.findAll()) repos.projects.delete(project.id);
 

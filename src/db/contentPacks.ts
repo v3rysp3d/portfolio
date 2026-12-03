@@ -5,7 +5,7 @@ import type { ProjectRepository } from '../repositories/ProjectRepository';
 import type { SkillRepository } from '../repositories/SkillRepository';
 import type { WorkRecordRepository } from '../repositories/WorkRecordRepository';
 import type { SqliteConnection } from './Database';
-import { ICT_EXPERIENCE, ICT_PROJECTS, ICT_SKILLS, ICT_WORK_RECORD } from './ictContent';
+import { ICT_EXPERIENCE, ICT_LEDE, ICT_PROJECTS, ICT_SKILLS, ICT_WORK_RECORD } from './ictContent';
 import { RESUME_PROFILE } from './resumeData';
 
 /**
@@ -28,15 +28,21 @@ export interface ContentRepositories {
 }
 
 export const ICT_HIGHLIGHTS_PACK = 'ict-highlights-2026-12';
+export const ICT_PROGRESSION_PACK = 'ict-progression-2026-12';
 
 /** What the first version of the seed wrote, used to recognise unedited rows. */
 export const LEGACY_SEED = {
+  headline: 'Software Engineer & AI Implementation Specialist',
   currentRole: 'AI Implementation Specialist',
   currentSummary:
     'Promoted to an intermediate-level role delivering AI-driven software-development solutions. ' +
     'Work includes autonomous AI agents built from the ground up, SAP integration, a ' +
     'Stripe-based e-commerce system that replaced Shopify, and custom-built replacements for ' +
     'Zendesk and Salesforce tooling.',
+  earlierRole: 'Associate AI Software Engineer',
+  earlierSummary:
+    'Software engineering with Rust and AI-assisted development, including rewriting existing ' +
+    'systems in Rust. Progressed from part-time to full-time.',
   bio:
     'I’m a software engineer based in Auckland, New Zealand. I graduated from Massey University in ' +
     '2025 with a Bachelor of Science in Computer Science, finishing my final year with an A− average.\n\n' +
@@ -45,15 +51,38 @@ export const LEGACY_SEED = {
     'from TypeScript and Kotlin to Rust and C++. The projects below are all personal builds.',
 } as const;
 
+/** What the highlights pack wrote before the role was merged into one entry. */
+export const HIGHLIGHTS_V1 = {
+  role: 'Developer, Innovation team',
+  startDate: 'Nov 2025',
+  meta: 'Developer, Innovation team · November 2025 to now',
+  bio:
+    'I’m a software engineer based in Auckland, New Zealand. I graduated from Massey University in ' +
+    '2025 with a Bachelor of Science in Computer Science, finishing my final year with an A− average.\n\n' +
+    'Professionally I’m a developer in the AI-first Innovation team at Integrated Control Technology ' +
+    '(ICT), where I’m the main developer of the Customer Portal and the creator of the Support Portal. ' +
+    'In my own time I build across the stack — desktop and mobile apps, game mods, and systems ' +
+    'software — in everything from TypeScript and Kotlin to Rust and C++.',
+} as const;
+
+type Pack = [name: string, apply: (repos: ContentRepositories) => string[]];
+
+/** In the order they were written; each builds on the ones before it. */
+const PACKS: Pack[] = [
+  [ICT_HIGHLIGHTS_PACK, applyIctHighlights],
+  [ICT_PROGRESSION_PACK, applyIctProgression],
+];
+
 /** Applies every pack that has not been applied yet; returns a log of what changed. */
 export function applyContentPacks(conn: SqliteConnection, repos: ContentRepositories): string[] {
   const log: string[] = [];
-  if (repos.packs.isApplied(ICT_HIGHLIGHTS_PACK)) return log;
-
-  conn.transaction(() => {
-    log.push(...applyIctHighlights(repos));
-    repos.packs.markApplied(ICT_HIGHLIGHTS_PACK);
-  })();
+  for (const [name, apply] of PACKS) {
+    if (repos.packs.isApplied(name)) continue;
+    conn.transaction(() => {
+      log.push(...apply(repos));
+      repos.packs.markApplied(name);
+    })();
+  }
   return log;
 }
 
@@ -63,8 +92,59 @@ function applyIctHighlights(repos: ContentRepositories): string[] {
     setCurrentRole(repos.experiences),
     addCaseStudies(repos.projects),
     mergeSkills(repos.skills),
-    refreshBio(repos.profiles),
   ];
+}
+
+/**
+ * One ICT entry that shows the progression, instead of one entry per title;
+ * and a headline and bio that lead with the current work.
+ */
+function applyIctProgression(repos: ContentRepositories): string[] {
+  return [
+    mergeIctEntries(repos.experiences),
+    refreshWorkRecordMeta(repos.workRecords),
+    refreshProfile(repos.profiles),
+  ];
+}
+
+function mergeIctEntries(experiences: ExperienceRepository): string {
+  const work = experiences.findByKind('work');
+  const notes: string[] = [];
+
+  // The entry the highlights pack first wrote, if nobody has edited it since.
+  const v1 = work.find(
+    (entry) =>
+      entry.role === HIGHLIGHTS_V1.role &&
+      entry.startDate === HIGHLIGHTS_V1.startDate &&
+      entry.summary === ICT_LEDE &&
+      entry.endDate === null,
+  );
+  if (v1) {
+    experiences.update(v1.id, { ...ICT_EXPERIENCE, sortOrder: v1.sortOrder });
+    notes.push('ICT entry updated to the current title with its progression.');
+  }
+
+  // The earlier title is now part of that entry's progression line. Only an
+  // untouched seeded row is removed, and only if the merged entry exists.
+  const merged = experiences
+    .findByKind('work')
+    .some((entry) => entry.role === ICT_EXPERIENCE.role && entry.endDate === null);
+  const earlier = work.find(
+    (entry) =>
+      entry.role === LEGACY_SEED.earlierRole && entry.summary === LEGACY_SEED.earlierSummary,
+  );
+  if (merged && earlier) {
+    experiences.delete(earlier.id);
+    notes.push(`Separate “${LEGACY_SEED.earlierRole}” entry folded into it.`);
+  }
+  return notes.length > 0 ? notes.join(' ') : 'Timeline left as it is.';
+}
+
+function refreshWorkRecordMeta(workRecords: WorkRecordRepository): string {
+  const record = workRecords.get();
+  if (!record || record.meta !== HIGHLIGHTS_V1.meta) return 'Work record role line left as it is.';
+  workRecords.upsert({ ...record, meta: ICT_WORK_RECORD.meta });
+  return 'Work record role line updated to the current title.';
 }
 
 function addWorkRecord(workRecords: WorkRecordRepository): string {
@@ -132,10 +212,17 @@ function mergeSkills(skills: SkillRepository): string {
   return `${added} skills added; ${ICT_SKILLS.length - added} were already listed.`;
 }
 
-/** Replaces the bio only if it is still word for word what the first seed wrote. */
-function refreshBio(profiles: ProfileRepository): string {
+/** Replaces the headline and bio only where they are still exactly what a seed wrote. */
+function refreshProfile(profiles: ProfileRepository): string {
   const profile = profiles.get();
-  if (!profile || profile.bio !== LEGACY_SEED.bio) return 'Profile bio left as it is.';
-  profiles.upsert({ ...profile, bio: RESUME_PROFILE.bio });
-  return 'Profile bio updated to mention the current role.';
+  if (!profile) return 'No profile yet.';
+  const seededBios: Array<string | null> = [LEGACY_SEED.bio, HIGHLIGHTS_V1.bio];
+  const headline =
+    profile.headline === LEGACY_SEED.headline ? RESUME_PROFILE.headline : profile.headline;
+  const bio = seededBios.includes(profile.bio) ? RESUME_PROFILE.bio : profile.bio;
+  if (headline === profile.headline && bio === profile.bio) {
+    return 'Profile headline and bio left as they are.';
+  }
+  profiles.upsert({ ...profile, headline, bio });
+  return 'Profile headline and bio updated to lead with the current work.';
 }

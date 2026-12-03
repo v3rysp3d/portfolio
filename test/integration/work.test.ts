@@ -100,6 +100,13 @@ describe('work record: seeded', () => {
     assert.ok(!/\sstyle=/.test(body));
   });
 
+  it('opens the home page with the current headline, lead and focus', async () => {
+    const text = visibleText((await t.browser().get('/')).body);
+    assert.ok(text.includes('AI Software Engineer'));
+    assert.ok(text.includes('I build LLM agents and the platforms around them'));
+    assert.ok(text.includes('Agents · Platforms · Rust'));
+  });
+
   it('leads the home page with the figures, the chart and links to all six areas', async () => {
     const { body } = await t.browser().get('/');
     const text = visibleText(body);
@@ -114,8 +121,11 @@ describe('work record: seeded', () => {
 
   it('puts the role, its six bullets and the merged skills on the CV', async () => {
     const text = visibleText((await t.browser().get('/cv')).body);
-    assert.ok(text.includes(`${ICT_EXPERIENCE.startDate} — Present`));
-    assert.ok(text.includes(ICT_EXPERIENCE.role));
+    assert.ok(text.includes('Aug 2025 — Present'));
+    assert.ok(text.includes('AI Implementation Specialist, Innovation team'));
+    assert.ok(text.includes('promoted within 8 months'));
+    assert.ok(text.includes(ICT_WORK_RECORD.lede));
+    assert.ok(!text.includes('Aug 2025 — Apr 2026'), 'no second, overlapping ICT entry');
     for (const bullet of ICT_EXPERIENCE.highlights) assert.ok(text.includes(bullet), bullet);
     for (const skill of ICT_SKILLS) assert.ok(text.includes(skill.name), skill.name);
   });

@@ -7,7 +7,7 @@
         <p class="timeline__company">
           <%= item.company %><% if (item.location) { %> <span class="timeline__loc">· <%= item.location %></span><% } %>
         </p>
-        <% if (item.summary) { %><p class="timeline__summary"><%= item.summary %></p><% } %>
+        <% if (item.summary) { %><div class="timeline__summary"><%- helpers.paragraphsHtml(item.summary) %></div><% } %>
         <% if (item.highlights && item.highlights.length > 0) { %>
           <ul class="highlight-list">
             <% item.highlights.forEach(function (highlight) { %><li><%= highlight %></li><% }); %>

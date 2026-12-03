@@ -14,21 +14,31 @@ export const ICT_COMPANY = 'Integrated Control Technology (ICT)';
 /** Category that ties the six case-study projects to the work record. */
 export const ICT_PROJECT_CATEGORY = 'ICT';
 
-const LEDE =
+export const ICT_LEDE =
   'One of four engineers in ICT’s AI-first Innovation team. I am the main developer of the ' +
   'Customer Portal, where ICT’s partners and installers order, and the creator of the Support ' +
   'Portal, ICT’s own ticketing system, which I designed and built from the ground up. Along the ' +
   'way I took on sign-in and onboarding, the MyICT retirement, AI agents and production releases.';
 
-/** The current timeline entry, with the six CV bullets. */
+/**
+ * How the role has grown, from the owner's CV. One timeline entry covers the
+ * whole time at ICT rather than one entry per title.
+ */
+export const ICT_PROGRESSION =
+  'Joined in August 2025 as Associate AI Software Engineer — Rust and AI-assisted development, ' +
+  'including rewriting existing systems in Rust — moving from part-time to full-time. In the ' +
+  'Innovation team from November 2025, and AI Implementation Specialist from April 2026: promoted ' +
+  'within 8 months.';
+
+/** The single ICT timeline entry: current title, progression, lede and the six CV bullets. */
 export const ICT_EXPERIENCE: ExperienceInput = {
   kind: 'work',
-  role: 'Developer, Innovation team',
+  role: 'AI Implementation Specialist, Innovation team',
   company: ICT_COMPANY,
   location: 'Auckland, New Zealand',
-  startDate: 'Nov 2025',
+  startDate: 'Aug 2025',
   endDate: null,
-  summary: LEDE,
+  summary: `${ICT_PROGRESSION}\n\n${ICT_LEDE}`,
   highlights: [
     'Main developer of ICT’s Customer Portal, taking it from early build to company-wide launch in 2026: orders straight into SAP, live stock and pricing, card payments across four selling companies, and an AI purchase-order reader.',
     'Designed and built ICT’s in-house support ticketing system from the ground up to replace Zendesk: web, WhatsApp and email channels, team inboxes, two-way Zendesk sync and AI-assisted triage.',
@@ -43,8 +53,8 @@ export const ICT_EXPERIENCE: ExperienceInput = {
 
 export const ICT_WORK_RECORD: WorkRecordInput = {
   title: 'Nathan Burr at ICT',
-  meta: 'Developer, Innovation team · November 2025 to now',
-  lede: LEDE,
+  meta: 'AI Implementation Specialist, Innovation team · in the team since November 2025',
+  lede: ICT_LEDE,
   figures: [
     { value: '1,083', label: 'pull requests merged since March 2026' },
     { value: '22', label: 'codebases contributed to' },

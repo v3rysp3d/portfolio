@@ -287,7 +287,7 @@ The app is built to sit on the public internet behind a TLS-terminating proxy.
 ## Testing
 
 ```bash
-npm test          # 213 tests, about 3 seconds, no network
+npm test          # 216 tests, about 3 seconds, no network
 npm run check     # typecheck + lint + format check + tests
 ```
 
