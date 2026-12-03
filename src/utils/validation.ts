@@ -153,10 +153,6 @@ export function createInterviewMessageSchema(maxInputChars: number) {
 
 /** Inferred input types produced by the schemas after coercion. */
 export type ProjectFormData = z.infer<typeof projectSchema>;
-export type ProfileFormData = z.infer<typeof profileSchema>;
-export type ExperienceFormData = z.infer<typeof experienceSchema>;
-export type SkillFormData = z.infer<typeof skillSchema>;
-export type AccessRequestData = z.infer<typeof accessRequestSchema>;
 export type InterviewMessageData = z.infer<ReturnType<typeof createInterviewMessageSchema>>;
 
 /** Flattens a ZodError into a simple { field: message } map for form rendering. */
