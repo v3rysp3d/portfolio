@@ -1,7 +1,5 @@
 import type { EmailMessage, EmailTransport } from './EmailTransport';
 
-/* eslint-disable no-console */
-
 /**
  * Dev transport: prints the email (including any action links) to the console
  * instead of sending it, so the whole flow can be walked through locally with

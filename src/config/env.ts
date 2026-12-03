@@ -112,7 +112,7 @@ function loadConfig(): AppConfig {
     if (!sessionSecret || sessionSecret.length < 32 || sessionSecret.includes('change-me')) {
       throw new Error(
         'SESSION_SECRET must be set to a strong (>= 32 char) random value in production. ' +
-          'Generate one with: node -e "console.log(require(\'crypto\').randomBytes(48).toString(\'base64url\'))"',
+          "Generate one with: node -e \"console.log(require('crypto').randomBytes(48).toString('base64url'))\"",
       );
     }
   }
@@ -189,8 +189,11 @@ function loadInterviewConfig(isProduction: boolean, appBaseUrl: string): Intervi
   }
 
   const routerEnabled = bool(process.env.LLM_ROUTER, false);
-  const routerClassifierRaw = (process.env.LLM_ROUTER_CLASSIFIER ?? 'heuristic').trim().toLowerCase();
-  const routerClassifier: RouterClassifierKind = routerClassifierRaw === 'llm' ? 'llm' : 'heuristic';
+  const routerClassifierRaw = (process.env.LLM_ROUTER_CLASSIFIER ?? 'heuristic')
+    .trim()
+    .toLowerCase();
+  const routerClassifier: RouterClassifierKind =
+    routerClassifierRaw === 'llm' ? 'llm' : 'heuristic';
   if (routerClassifier === 'llm' && (!routerEnabled || llmProvider !== 'anthropic')) {
     throw new Error(
       'LLM_ROUTER_CLASSIFIER=llm requires LLM_ROUTER=true and the anthropic provider — ' +

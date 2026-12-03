@@ -18,7 +18,11 @@ export class AuthController {
   login = async (req: Request, res: Response): Promise<void> => {
     const parsed = loginSchema.safeParse(req.body);
     if (!parsed.success) {
-      this.renderLoginError(res, req.body?.username ?? '', 'Please enter your username and password.');
+      this.renderLoginError(
+        res,
+        req.body?.username ?? '',
+        'Please enter your username and password.',
+      );
       return;
     }
 

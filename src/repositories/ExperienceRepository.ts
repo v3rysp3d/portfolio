@@ -27,8 +27,7 @@ export class ExperienceRepository {
 
   findById(id: number): Experience | null {
     const row = this.db.prepare('SELECT * FROM experiences WHERE id = ?').get(id) as
-      | ExperienceRow
-      | undefined;
+      ExperienceRow | undefined;
     return row ? mapExperienceRow(row) : null;
   }
 

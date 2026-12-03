@@ -5,27 +5,27 @@
 
 :root {
   /* Canvas + hairlines */
-  --ink:        #0b0c0f;
-  --ink-1:      #0f1116;
-  --ink-2:      #14171d;
-  --ink-3:      #191d24;
-  --line:       rgba(255, 255, 255, 0.10);
-  --line-2:     rgba(255, 255, 255, 0.16);
-  --line-3:     rgba(255, 255, 255, 0.24);
+  --ink: #0b0c0f;
+  --ink-1: #0f1116;
+  --ink-2: #14171d;
+  --ink-3: #191d24;
+  --line: rgba(255, 255, 255, 0.1);
+  --line-2: rgba(255, 255, 255, 0.16);
+  --line-3: rgba(255, 255, 255, 0.24);
 
   /* Ink-on-ink text ramp */
-  --text:       #ecebe6;
-  --text-2:     #b9bbc0;
-  --muted:      #80848c;
-  --faint:      #5b5f67;
+  --text: #ecebe6;
+  --text-2: #b9bbc0;
+  --muted: #80848c;
+  --faint: #5b5f67;
 
   /* The one signal accent + status colors */
-  --accent:     #ff6a2c;
-  --accent-2:   #ff8c5a;
+  --accent: #ff6a2c;
+  --accent-2: #ff8c5a;
   --accent-ink: #100a06;
-  --danger:     #ff5a5a;
-  --ok:         #4fd08a;
-  --warn:       #ffc24b;
+  --danger: #ff5a5a;
+  --ok: #4fd08a;
+  --warn: #ffc24b;
 
   /* Type */
   --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;

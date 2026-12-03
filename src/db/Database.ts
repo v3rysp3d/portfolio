@@ -77,7 +77,7 @@ export class Database {
         recordApplied.run(file);
       });
       runMigration();
-      // eslint-disable-next-line no-console
+
       console.log(`[db] applied migration: ${file}`);
     }
   }

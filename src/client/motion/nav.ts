@@ -38,7 +38,9 @@ export function initConfirms(): void {
 
 /** Highlights the topnav link whose section is currently in view (home page). */
 export function initScrollspy(): () => void {
-  const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('.topnav__link[href*="#"]'));
+  const links = Array.from(
+    document.querySelectorAll<HTMLAnchorElement>('.topnav__link[href*="#"]'),
+  );
   if (!links.length || !('IntersectionObserver' in window)) return () => {};
 
   const byId = new Map<string, HTMLAnchorElement>();

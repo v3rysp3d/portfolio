@@ -9,7 +9,7 @@
 
 /* Drifting accent glow — replaces core.css's static body::before. */
 body::before {
-  content: "";
+  content: '';
   position: fixed;
   inset: 0;
   z-index: var(--z-bg);
@@ -22,13 +22,17 @@ html.motion-ok body::before {
   animation: glow-drift 22s var(--ease) infinite alternate;
 }
 @keyframes glow-drift {
-  from { transform: translate3d(0, 0, 0); }
-  to   { transform: translate3d(-3%, 2%, 0); }
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-3%, 2%, 0);
+  }
 }
 
 /* Film grain — static SVG noise, barely-there. */
 body::after {
-  content: "";
+  content: '';
   position: fixed;
   inset: 0;
   z-index: var(--z-bg);
@@ -47,10 +51,24 @@ body::after {
   opacity: 0;
   transition: opacity 0.4s var(--ease);
   background:
-    linear-gradient(90deg, transparent calc(var(--cx, 50%) - 0.5px), color-mix(in srgb, var(--accent) 22%, transparent) calc(var(--cx, 50%) - 0.5px), color-mix(in srgb, var(--accent) 22%, transparent) calc(var(--cx, 50%) + 0.5px), transparent calc(var(--cx, 50%) + 0.5px)),
-    linear-gradient(0deg, transparent calc(var(--cy, 50%) - 0.5px), color-mix(in srgb, var(--accent) 22%, transparent) calc(var(--cy, 50%) - 0.5px), color-mix(in srgb, var(--accent) 22%, transparent) calc(var(--cy, 50%) + 0.5px), transparent calc(var(--cy, 50%) + 0.5px));
+    linear-gradient(
+      90deg,
+      transparent calc(var(--cx, 50%) - 0.5px),
+      color-mix(in srgb, var(--accent) 22%, transparent) calc(var(--cx, 50%) - 0.5px),
+      color-mix(in srgb, var(--accent) 22%, transparent) calc(var(--cx, 50%) + 0.5px),
+      transparent calc(var(--cx, 50%) + 0.5px)
+    ),
+    linear-gradient(
+      0deg,
+      transparent calc(var(--cy, 50%) - 0.5px),
+      color-mix(in srgb, var(--accent) 22%, transparent) calc(var(--cy, 50%) - 0.5px),
+      color-mix(in srgb, var(--accent) 22%, transparent) calc(var(--cy, 50%) + 0.5px),
+      transparent calc(var(--cy, 50%) + 0.5px)
+    );
 }
-body.has-pointer .crosshair { opacity: 1; }
+body.has-pointer .crosshair {
+  opacity: 1;
+}
 
 /* Pointer spotlight — a brighter copy of the blueprint grid plus a soft
    accent bloom, masked to a circle around the cursor. --energy (0..1) is fed
@@ -62,12 +80,23 @@ body.has-pointer .crosshair { opacity: 1; }
   pointer-events: none;
   opacity: 0;
   background-image:
-    radial-gradient(320px at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--accent) 7%, transparent), transparent 70%),
+    radial-gradient(
+      320px at var(--mx, 50%) var(--my, 50%),
+      color-mix(in srgb, var(--accent) 7%, transparent),
+      transparent 70%
+    ),
     linear-gradient(var(--line-3) 1px, transparent 1px),
     linear-gradient(90deg, var(--line-3) 1px, transparent 1px);
-  background-size: 100% 100%, 64px 64px, 64px 64px;
+  background-size:
+    100% 100%,
+    64px 64px,
+    64px 64px;
   mask-image: radial-gradient(260px at var(--mx, 50%) var(--my, 50%), #000 0%, transparent 72%);
-  -webkit-mask-image: radial-gradient(260px at var(--mx, 50%) var(--my, 50%), #000 0%, transparent 72%);
+  -webkit-mask-image: radial-gradient(
+    260px at var(--mx, 50%) var(--my, 50%),
+    #000 0%,
+    transparent 72%
+  );
 }
 html.motion-ok body.has-pointer .grid-spotlight {
   opacity: calc(0.25 + var(--energy, 0) * 0.75);
@@ -83,7 +112,9 @@ html.motion-ok body.has-pointer .grid-spotlight {
   opacity: 0;
   transition: opacity 0.25s var(--ease);
 }
-html.motion-ok body.has-pointer.has-custom-cursor .cursor { opacity: 1; }
+html.motion-ok body.has-pointer.has-custom-cursor .cursor {
+  opacity: 1;
+}
 .cursor__dot {
   position: fixed;
   left: var(--dx, 50%);
@@ -103,14 +134,20 @@ html.motion-ok body.has-pointer.has-custom-cursor .cursor { opacity: 1; }
   margin: -17px 0 0 -17px;
   border: 1px solid color-mix(in srgb, var(--text) 55%, transparent);
   border-radius: 50%;
-  transition: transform 0.25s var(--ease), border-color 0.25s var(--ease);
+  transition:
+    transform 0.25s var(--ease),
+    border-color 0.25s var(--ease);
 }
 .cursor.is-active .cursor__ring {
   transform: scale(1.45);
   border-color: var(--accent);
 }
-.cursor.is-pressed .cursor__ring { transform: scale(0.8); }
-.cursor.is-muted { opacity: 0 !important; }
+.cursor.is-pressed .cursor__ring {
+  transform: scale(0.8);
+}
+.cursor.is-muted {
+  opacity: 0 !important;
+}
 
 /* Hide the native cursor while the reticle runs — except over text fields,
    where the caret cursor matters more than the aesthetic. */
@@ -123,7 +160,12 @@ html.motion-ok body.has-custom-cursor label {
 }
 
 /* Content always sits above the atmosphere layers. */
-.topbar, .main, .site-footer { position: relative; z-index: var(--z-content); }
+.topbar,
+.main,
+.site-footer {
+  position: relative;
+  z-index: var(--z-content);
+}
 
 /* Screen-reader-only utility (used by charts' mirror tables, honeypots…). */
 .sr-only {

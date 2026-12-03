@@ -33,15 +33,13 @@ export class ProjectRepository {
 
   findById(id: number): Project | null {
     const row = this.db.prepare('SELECT * FROM projects WHERE id = ?').get(id) as
-      | ProjectRow
-      | undefined;
+      ProjectRow | undefined;
     return row ? mapProjectRow(row) : null;
   }
 
   findBySlug(slug: string): Project | null {
     const row = this.db.prepare('SELECT * FROM projects WHERE slug = ?').get(slug) as
-      | ProjectRow
-      | undefined;
+      ProjectRow | undefined;
     return row ? mapProjectRow(row) : null;
   }
 
@@ -55,7 +53,9 @@ export class ProjectRepository {
   }
 
   maxSortOrder(): number {
-    const row = this.db.prepare('SELECT COALESCE(MAX(sort_order), 0) AS max FROM projects').get() as {
+    const row = this.db
+      .prepare('SELECT COALESCE(MAX(sort_order), 0) AS max FROM projects')
+      .get() as {
       max: number;
     };
     return row.max;

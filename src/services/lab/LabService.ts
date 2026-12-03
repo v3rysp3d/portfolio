@@ -128,7 +128,12 @@ export class LabService {
         src: 'traces.guardrail_flags',
       },
       {
-        value: latency.p95 === null ? '—' : latency.p95 >= 1000 ? `${(latency.p95 / 1000).toFixed(1)}s` : `${latency.p95}ms`,
+        value:
+          latency.p95 === null
+            ? '—'
+            : latency.p95 >= 1000
+              ? `${(latency.p95 / 1000).toFixed(1)}s`
+              : `${latency.p95}ms`,
         label: 'P95 latency',
         sub: latency.p50 === null ? 'metrics warming up' : `p50 ${latency.p50}ms`,
         src: 'traces.latency_ms',

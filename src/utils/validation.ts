@@ -26,12 +26,11 @@ const toInt = (v: unknown): number => {
 };
 
 const splitList = (v: unknown): string[] => {
-  const parts =
-    Array.isArray(v)
-      ? v.map((x) => String(x))
-      : typeof v === 'string'
-        ? v.split(/[\n,]/)
-        : [];
+  const parts = Array.isArray(v)
+    ? v.map((x) => String(x))
+    : typeof v === 'string'
+      ? v.split(/[\n,]/)
+      : [];
   const cleaned = parts.map((s) => s.trim()).filter((s) => s.length > 0);
   return Array.from(new Set(cleaned)); // de-duplicate, preserve order
 };
@@ -46,8 +45,7 @@ function isHttpUrl(value: string): boolean {
   }
 }
 
-const optionalText = (max: number) =>
-  z.preprocess(emptyToNull, z.string().max(max).nullable());
+const optionalText = (max: number) => z.preprocess(emptyToNull, z.string().max(max).nullable());
 
 const optionalUrl = z.preprocess(
   emptyToNull,
@@ -82,10 +80,7 @@ export const profileSchema = z.object({
   name: z.string().trim().min(1, 'Name is required').max(120),
   headline: z.string().trim().min(1, 'Headline is required').max(200),
   location: optionalText(120),
-  email: z.preprocess(
-    emptyToNull,
-    z.string().email('Must be a valid email').max(254).nullable(),
-  ),
+  email: z.preprocess(emptyToNull, z.string().email('Must be a valid email').max(254).nullable()),
   bio: optionalText(8000),
   githubUrl: optionalUrl,
   linkedinUrl: optionalUrl,
@@ -125,10 +120,7 @@ export const loginSchema = z.object({
 export const passwordChangeSchema = z
   .object({
     currentPassword: z.string().min(1, 'Current password is required').max(1024),
-    newPassword: z
-      .string()
-      .min(12, 'New password must be at least 12 characters')
-      .max(1024),
+    newPassword: z.string().min(12, 'New password must be at least 12 characters').max(1024),
     confirmPassword: z.string().min(1, 'Please confirm the new password').max(1024),
   })
   .refine((d) => d.newPassword === d.confirmPassword, {
@@ -143,10 +135,7 @@ export const passwordChangeSchema = z
  * controller.
  */
 export const accessRequestSchema = z.object({
-  email: z.preprocess(
-    emptyToNull,
-    z.string().email('Please enter a valid email address').max(254),
-  ),
+  email: z.preprocess(emptyToNull, z.string().email('Please enter a valid email address').max(254)),
   name: optionalText(120),
   purpose: optionalText(1000),
   website: optionalText(200), // honeypot
@@ -158,7 +147,10 @@ export const interviewMessageSchema = z.object({
     .string()
     .trim()
     .min(1, 'Please type a question.')
-    .max(config.interview.maxInputChars, `Please keep it under ${config.interview.maxInputChars} characters.`),
+    .max(
+      config.interview.maxInputChars,
+      `Please keep it under ${config.interview.maxInputChars} characters.`,
+    ),
 });
 
 /** Inferred input types produced by the schemas after coercion. */

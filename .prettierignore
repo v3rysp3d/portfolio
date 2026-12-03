@@ -1,0 +1,9 @@
+dist/
+public/
+node_modules/
+mockups/
+eval-runs/
+views/
+docs/
+package-lock.json
+*.md

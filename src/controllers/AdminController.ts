@@ -80,7 +80,14 @@ export class AdminController {
   createProject = (req: Request, res: Response): void => {
     const parsed = projectSchema.safeParse(req.body);
     if (!parsed.success) {
-      this.renderProjectForm(res, 'new', '/admin/projects', req.body, fieldErrors(parsed.error), 422);
+      this.renderProjectForm(
+        res,
+        'new',
+        '/admin/projects',
+        req.body,
+        fieldErrors(parsed.error),
+        422,
+      );
       return;
     }
     try {
@@ -214,7 +221,13 @@ export class AdminController {
   createExperience = (req: Request, res: Response): void => {
     const parsed = experienceSchema.safeParse(req.body);
     if (!parsed.success) {
-      this.renderExperienceForm(res, 'new', '/admin/experience', req.body, fieldErrors(parsed.error));
+      this.renderExperienceForm(
+        res,
+        'new',
+        '/admin/experience',
+        req.body,
+        fieldErrors(parsed.error),
+      );
       return;
     }
     this.content.createExperience(parsed.data);
@@ -302,7 +315,13 @@ export class AdminController {
     const skill = this.requireSkill(req);
     const parsed = skillSchema.safeParse(req.body);
     if (!parsed.success) {
-      this.renderSkillForm(res, 'edit', `/admin/skills/${skill.id}`, req.body, fieldErrors(parsed.error));
+      this.renderSkillForm(
+        res,
+        'edit',
+        `/admin/skills/${skill.id}`,
+        req.body,
+        fieldErrors(parsed.error),
+      );
       return;
     }
     this.content.updateSkill(skill.id, parsed.data);
@@ -325,7 +344,9 @@ export class AdminController {
   changePassword = async (req: Request, res: Response): Promise<void> => {
     const parsed = passwordChangeSchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(422).render('admin/account', { title: 'Account', errors: fieldErrors(parsed.error) });
+      res
+        .status(422)
+        .render('admin/account', { title: 'Account', errors: fieldErrors(parsed.error) });
       return;
     }
     const userId = req.session.user?.id;

@@ -33,8 +33,7 @@ export class InterviewSessionRepository {
 
   findById(id: number): InterviewSession | null {
     const row = this.db.prepare('SELECT * FROM interview_sessions WHERE id = ?').get(id) as
-      | InterviewSessionRow
-      | undefined;
+      InterviewSessionRow | undefined;
     return row ? mapInterviewSessionRow(row) : null;
   }
 

@@ -45,7 +45,13 @@ export class AnthropicProvider implements LlmProvider {
     // inputTokens stays the all-in total so existing usage accounting is unchanged.
     const inputTokens = usage.input_tokens + cacheReadTokens + cacheCreationTokens;
     const outputTokens = usage.output_tokens;
-    const base = { inputTokens, outputTokens, cacheReadTokens, cacheCreationTokens, model: this.model };
+    const base = {
+      inputTokens,
+      outputTokens,
+      cacheReadTokens,
+      cacheCreationTokens,
+      model: this.model,
+    };
 
     if (response.stop_reason === 'refusal') {
       return { ...base, text: '', refused: true };

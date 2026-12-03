@@ -4,8 +4,6 @@ import { ProfileRepository } from '../repositories/ProfileRepository';
 import { ExperienceRepository } from '../repositories/ExperienceRepository';
 import { RESUME_PROFILE, RESUME_TIMELINE } from './resumeData';
 
-/* eslint-disable no-console */
-
 /**
  * One-off loader: replaces the profile and the entire resume timeline (work,
  * education, certifications) with the canonical data in `resumeData.ts`.

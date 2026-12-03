@@ -14,11 +14,10 @@ export function initTransitions(): void {
   });
 
   // New page: pair the detail header with the card that was clicked.
-  (window as unknown as { addEventListener(type: 'pagereveal', cb: () => void): void }).addEventListener(
-    'pagereveal',
-    () => {
-      const header = document.querySelector<HTMLElement>('.project__header');
-      if (header) header.style.viewTransitionName = 'project-hero';
-    },
-  );
+  (
+    window as unknown as { addEventListener(type: 'pagereveal', cb: () => void): void }
+  ).addEventListener('pagereveal', () => {
+    const header = document.querySelector<HTMLElement>('.project__header');
+    if (header) header.style.viewTransitionName = 'project-hero';
+  });
 }

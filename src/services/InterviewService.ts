@@ -2,11 +2,18 @@ import crypto from 'node:crypto';
 import type { InterviewConfig } from '../config/env';
 import type { InterviewRequest } from '../models/InterviewRequest';
 import type { InterviewSession } from '../models/InterviewSession';
-import type { InterviewMessage, InterviewMessageWithMeta, MessageMeta } from '../models/InterviewMessage';
+import type {
+  InterviewMessage,
+  InterviewMessageWithMeta,
+  MessageMeta,
+} from '../models/InterviewMessage';
 import type { InterviewRequestRepository } from '../repositories/InterviewRequestRepository';
 import type { InterviewSessionRepository } from '../repositories/InterviewSessionRepository';
 import type { InterviewMessageRepository } from '../repositories/InterviewMessageRepository';
-import type { InterviewUsageRepository, DailyUsage } from '../repositories/InterviewUsageRepository';
+import type {
+  InterviewUsageRepository,
+  DailyUsage,
+} from '../repositories/InterviewUsageRepository';
 import { hashPrompt } from '../utils/promptHash';
 import type { PersonaService } from './PersonaService';
 import type { LlmProvider, LlmMessage } from './llm/LlmProvider';
@@ -22,9 +29,7 @@ export interface RequestAccessInput {
 }
 
 export type RequestAccessResult =
-  | { status: 'sent' }
-  | { status: 'disabled' }
-  | { status: 'capacity' };
+  { status: 'sent' } | { status: 'disabled' } | { status: 'capacity' };
 
 export type ReviewState = 'pending' | 'approved' | 'declined' | 'expired' | 'notfound';
 export interface ReviewResult {
@@ -268,7 +273,13 @@ export class InterviewService {
 
     // Persist the completed turn and account for its cost. Guard-blocked
     // turns count too (0 tokens) — free probing is deliberately discouraged.
-    this.messages.create({ sessionId: session.id, role: 'user', content: userText, inputTokens: 0, outputTokens: 0 });
+    this.messages.create({
+      sessionId: session.id,
+      role: 'user',
+      content: userText,
+      inputTokens: 0,
+      outputTokens: 0,
+    });
     this.messages.create({
       sessionId: session.id,
       role: 'assistant',

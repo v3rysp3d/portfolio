@@ -26,7 +26,10 @@ export class StubLlmProvider implements LlmProvider {
       `don't yet know. Set a real Anthropic API key (and LLM_PROVIDER=anthropic) to hear the ` +
       `genuine AI version of me answer this.`;
 
-    const inputTokens = messages.reduce((n, m) => n + estimateTokens(m.content), estimateTokens(system));
+    const inputTokens = messages.reduce(
+      (n, m) => n + estimateTokens(m.content),
+      estimateTokens(system),
+    );
     return {
       text,
       inputTokens,

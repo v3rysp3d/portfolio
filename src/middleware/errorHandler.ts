@@ -17,7 +17,6 @@ export function createErrorHandler(isProduction: boolean): ErrorRequestHandler {
     const status = httpError?.status ?? 500;
 
     if (status >= 500) {
-      // eslint-disable-next-line no-console
       console.error('[error]', req.method, req.originalUrl, err);
     }
 
@@ -33,12 +32,16 @@ export function createErrorHandler(isProduction: boolean): ErrorRequestHandler {
     res.status(status);
 
     // The error view itself failing must not crash the process.
-    res.render('error', { status, message: safeMessage, title: `Error ${status}` }, (renderErr, html) => {
-      if (renderErr) {
-        res.type('text/plain').send(`Error ${status}: ${safeMessage}`);
-        return;
-      }
-      res.send(html);
-    });
+    res.render(
+      'error',
+      { status, message: safeMessage, title: `Error ${status}` },
+      (renderErr, html) => {
+        if (renderErr) {
+          res.type('text/plain').send(`Error ${status}: ${safeMessage}`);
+          return;
+        }
+        res.send(html);
+      },
+    );
   };
 }

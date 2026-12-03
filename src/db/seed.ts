@@ -11,8 +11,6 @@ import type { ProjectInput } from '../models/Project';
 import type { SkillInput } from '../models/Skill';
 import { RESUME_PROFILE, RESUME_TIMELINE } from './resumeData';
 
-/* eslint-disable no-console */
-
 /**
  * Idempotent seed. Each section only runs if its table is empty, so it is safe
  * to run repeatedly. All project copy is intentionally generic and
@@ -153,7 +151,16 @@ function seedProjects(projects: ProjectRepository): void {
         'handles account and licensing logic. Written primarily in Kotlin and Java.',
       role: 'Creator & Developer',
       period: '2024 – 2025',
-      techStack: ['Kotlin', 'Java', 'C++', 'Ktor', 'JWT / Ed25519', 'Argon2id', 'AWS Lambda', 'DynamoDB'],
+      techStack: [
+        'Kotlin',
+        'Java',
+        'C++',
+        'Ktor',
+        'JWT / Ed25519',
+        'Argon2id',
+        'AWS Lambda',
+        'DynamoDB',
+      ],
       category: 'Systems & Cloud',
       repoUrl: null,
       demoUrl: null,

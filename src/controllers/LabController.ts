@@ -22,7 +22,8 @@ export class LabController {
     if (!config.lab.enabled) throw new NotFoundError('Not found.');
     res.render('public/lab/index', {
       title: 'Lab',
-      description: 'Live observability for the AI interview: eval pass-rates, cost, latency, guardrail catches.',
+      description:
+        'Live observability for the AI interview: eval pass-rates, cost, latency, guardrail catches.',
       canonicalUrl: config.appBaseUrl + '/lab',
       lab: this.lab.build(),
     });
@@ -37,7 +38,9 @@ export class LabController {
       : null;
     const sort = req.query.sort === 'oldest' ? 'oldest' : 'latest';
 
-    let attacks = category ? RED_TEAM_ATTACKS.filter((a) => a.category === category) : [...RED_TEAM_ATTACKS];
+    let attacks = category
+      ? RED_TEAM_ATTACKS.filter((a) => a.category === category)
+      : [...RED_TEAM_ATTACKS];
     if (sort === 'latest') attacks = attacks.reverse();
 
     const latestRun = this.evalRuns.latest();
@@ -45,7 +48,8 @@ export class LabController {
 
     res.render('public/lab/red-team', {
       title: 'Red team',
-      description: 'Breaking my own AI, in public: every attack, what it beat, and the patch that stopped it.',
+      description:
+        'Breaking my own AI, in public: every attack, what it beat, and the patch that stopped it.',
       canonicalUrl: config.appBaseUrl + '/lab/red-team',
       attacks,
       allAttacks: RED_TEAM_ATTACKS,

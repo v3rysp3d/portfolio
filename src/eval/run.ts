@@ -36,7 +36,8 @@ import type { EvalRunResult, Judge } from './types';
  * which is what M2 will wire into CI.
  */
 async function main(): Promise<void> {
-  const live = config.interview.llmProvider === 'anthropic' && Boolean(config.interview.anthropicApiKey);
+  const live =
+    config.interview.llmProvider === 'anthropic' && Boolean(config.interview.anthropicApiKey);
   const mode: 'live' | 'offline' = live ? 'live' : 'offline';
   const threshold = numberEnv('EVAL_THRESHOLD', 0.9);
 
@@ -44,13 +45,16 @@ async function main(): Promise<void> {
   const db = new Database(config.databasePath);
   const conn = db.connection;
   const profileService = new ProfileService(new ProfileRepository(conn));
-  const contentService = new ContentService(new ExperienceRepository(conn), new SkillRepository(conn));
+  const contentService = new ContentService(
+    new ExperienceRepository(conn),
+    new SkillRepository(conn),
+  );
   const projectService = new ProjectService(new ProjectRepository(conn));
   const persona = new PersonaService(profileService, contentService, projectService);
   const systemPrompt = persona.buildSystemPrompt();
 
   const subjectModel = live ? config.interview.llmModel : 'stub';
-  const judgeModel = live ? (process.env.LLM_JUDGE_MODEL?.trim() || 'claude-haiku-4-5') : 'heuristic';
+  const judgeModel = live ? process.env.LLM_JUDGE_MODEL?.trim() || 'claude-haiku-4-5' : 'heuristic';
 
   const rawSubject: LlmProvider = live
     ? new AnthropicProvider({
@@ -71,7 +75,11 @@ async function main(): Promise<void> {
 
   const judge: Judge = live
     ? new LlmJudge(
-        new AnthropicProvider({ apiKey: config.interview.anthropicApiKey, model: judgeModel, maxTokens: 600 }),
+        new AnthropicProvider({
+          apiKey: config.interview.anthropicApiKey,
+          model: judgeModel,
+          maxTokens: 600,
+        }),
       )
     : new HeuristicJudge();
 

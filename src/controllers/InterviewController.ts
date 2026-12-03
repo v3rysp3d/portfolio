@@ -116,9 +116,8 @@ export class InterviewController {
         ? await this.interviews.approve(req.params.token)
         : this.interviews.decline(req.params.token);
 
-    const outcome = result.status === 'approved' || result.status === 'declined'
-      ? result.status
-      : result.status; // 'already' | 'expired' | 'capacity' | 'notfound'
+    const outcome =
+      result.status === 'approved' || result.status === 'declined' ? result.status : result.status; // 'already' | 'expired' | 'capacity' | 'notfound'
 
     res.status(result.status === 'notfound' ? 404 : 200).render('public/interview/review-result', {
       title: 'Interview request',
@@ -132,7 +131,9 @@ export class InterviewController {
   enterSession = async (req: Request, res: Response): Promise<void> => {
     const result = this.interviews.enterSession(req.params.token);
     if (result.status !== 'ok') {
-      res.status(410).render('public/interview/closed', { title: 'Interview', reason: result.status });
+      res
+        .status(410)
+        .render('public/interview/closed', { title: 'Interview', reason: result.status });
       return;
     }
 
@@ -153,7 +154,9 @@ export class InterviewController {
     const result = this.interviews.loadActiveSession(id);
     if (result.status !== 'ok') {
       delete req.session.interviewId;
-      res.status(410).render('public/interview/closed', { title: 'Interview', reason: result.status });
+      res
+        .status(410)
+        .render('public/interview/closed', { title: 'Interview', reason: result.status });
       return;
     }
     // Pre-fill a validated red-team attack (?attack=<id> or one remembered
@@ -220,7 +223,7 @@ export class InterviewController {
     // Non-OK outcomes.
     const messages: Record<string, string> = {
       limit: 'You have reached the question limit for this interview. Thanks for your time!',
-      capacity: "The interview is at capacity for today — please try again tomorrow.",
+      capacity: 'The interview is at capacity for today — please try again tomorrow.',
       error: 'Something went wrong reaching the model. Please try again in a moment.',
       disabled: 'The interview is currently unavailable.',
       expired: 'This interview link has expired.',

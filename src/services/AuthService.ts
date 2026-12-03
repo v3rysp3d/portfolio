@@ -45,7 +45,11 @@ export class AuthService {
   }
 
   /** Verifies the current password, then sets a new one. */
-  async changePassword(userId: number, currentPassword: string, newPassword: string): Promise<void> {
+  async changePassword(
+    userId: number,
+    currentPassword: string,
+    newPassword: string,
+  ): Promise<void> {
     const user = this.users.findById(userId);
     if (!user) throw new FieldValidationError({ _: 'Account not found' });
 

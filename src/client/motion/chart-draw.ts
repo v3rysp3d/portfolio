@@ -50,7 +50,9 @@ function buildChart(host: HTMLElement): void {
     grid.push(`<line class="chart-grid" x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}"/>`);
     grid.push(`<text class="chart-lbl" x="${padL - 6}" y="${y + 3}" text-anchor="end">${g}</text>`);
   }
-  const line = pts.map((p, i) => `${i ? 'L' : 'M'}${xAt(i).toFixed(1)},${yAt(p.v).toFixed(1)}`).join(' ');
+  const line = pts
+    .map((p, i) => `${i ? 'L' : 'M'}${xAt(i).toFixed(1)},${yAt(p.v).toFixed(1)}`)
+    .join(' ');
   const area = `${line} L${xAt(pts.length - 1).toFixed(1)},${yAt(minY)} L${xAt(0).toFixed(1)},${yAt(minY)} Z`;
   const dots = pts
     .map((p, i) => {
@@ -62,10 +64,13 @@ function buildChart(host: HTMLElement): void {
     })
     .join('');
   const ticks = pts
-    .map((p, i) => `<text class="chart-lbl" x="${xAt(i).toFixed(1)}" y="${H - 8}" text-anchor="middle">${p.x || ''}</text>`)
+    .map(
+      (p, i) =>
+        `<text class="chart-lbl" x="${xAt(i).toFixed(1)}" y="${H - 8}" text-anchor="middle">${p.x || ''}</text>`,
+    )
     .join('');
   const targetLine =
-    target != null
+    target !== null && target !== undefined
       ? `<line class="chart-target" x1="${padL}" y1="${yAt(target)}" x2="${W - padR}" y2="${yAt(target)}"/>` +
         `<text class="chart-lbl" x="${W - padR}" y="${yAt(target) - 5}" text-anchor="end">TARGET ${target}</text>`
       : '';

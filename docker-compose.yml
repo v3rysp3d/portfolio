@@ -10,15 +10,15 @@ services:
       - .env
     environment:
       NODE_ENV: production
-      PORT: "3000"
+      PORT: '3000'
       # App sits behind Caddy (TLS terminator) — trust X-Forwarded-* so secure
       # cookies and client-IP rate limiting work.
-      TRUST_PROXY: "true"
+      TRUST_PROXY: 'true'
       DATABASE_PATH: /app/data/portfolio.db
     volumes:
       - app_data:/app/data
     expose:
-      - "3000"          # internal only; not published to the host
+      - '3000' # internal only; not published to the host
 
   caddy:
     image: caddy:2
@@ -26,8 +26,8 @@ services:
     depends_on:
       - app
     ports:
-      - "80:80"
-      - "443:443"
+      - '80:80'
+      - '443:443'
     environment:
       # Set to your domain (e.g. interview.example.com) for auto-HTTPS,
       # or ":80" to serve plain HTTP locally for a smoke test.

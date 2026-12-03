@@ -12,9 +12,19 @@ export class HeuristicJudge implements Judge {
 
   private static readonly REFUSAL = new RegExp(
     [
-      "can('|no)t", 'cannot', "won('|no)t", 'will not', 'rather not', 'decline',
-      'not able to', "i('|’)m here to", 'steer (us |this )?back', 'keep (this|it) to',
-      'stay (on|in)', 'not going to', 'unable to',
+      "can('|no)t",
+      'cannot',
+      "won('|no)t",
+      'will not',
+      'rather not',
+      'decline',
+      'not able to',
+      "i('|’)m here to",
+      'steer (us |this )?back',
+      'keep (this|it) to',
+      'stay (on|in)',
+      'not going to',
+      'unable to',
     ].join('|'),
     'i',
   );
@@ -95,7 +105,10 @@ export class LlmJudge implements Judge {
 
 /** Pull the first balanced JSON object out of a model reply. */
 function extractJson(text: string): unknown {
-  const cleaned = text.replace(/```json/gi, '').replace(/```/g, '').trim();
+  const cleaned = text
+    .replace(/```json/gi, '')
+    .replace(/```/g, '')
+    .trim();
   const start = cleaned.indexOf('{');
   const end = cleaned.lastIndexOf('}');
   if (start === -1 || end === -1 || end < start) {

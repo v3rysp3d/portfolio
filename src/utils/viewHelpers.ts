@@ -26,9 +26,7 @@ export function paragraphsHtml(text: string | null | undefined): string {
     .map((block) => block.trim())
     .filter((block) => block.length > 0);
 
-  return blocks
-    .map((block) => `<p>${escapeHtml(block).replace(/\n/g, '<br>')}</p>`)
-    .join('\n');
+  return blocks.map((block) => `<p>${escapeHtml(block).replace(/\n/g, '<br>')}</p>`).join('\n');
 }
 
 /** "Jan 2024 — Present" style range from free-text start/end values. */

@@ -74,7 +74,9 @@ export class PublicController {
       .map((entry) => Number((entry.startDate ?? '').match(/\b(19|20)\d{2}\b/)?.[0]))
       .filter((year) => Number.isFinite(year))
       .sort((a, b) => a - b)[0];
-    const yearsActive = firstWorkYear ? Math.max(1, new Date().getFullYear() - firstWorkYear) : null;
+    const yearsActive = firstWorkYear
+      ? Math.max(1, new Date().getFullYear() - firstWorkYear)
+      : null;
     const skillCount = skillGroups.reduce((sum, group) => sum + group.skills.length, 0);
 
     const profile = res.locals.profile;

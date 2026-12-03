@@ -34,7 +34,9 @@ export class SeoController {
 
     const urls = staticPaths.map((p) => `  <url><loc>${config.appBaseUrl}${p}</loc></url>`);
     for (const project of this.projects.listVisible()) {
-      const lastmod = project.updatedAt ? `<lastmod>${project.updatedAt.slice(0, 10)}</lastmod>` : '';
+      const lastmod = project.updatedAt
+        ? `<lastmod>${project.updatedAt.slice(0, 10)}</lastmod>`
+        : '';
       urls.push(`  <url><loc>${config.appBaseUrl}/projects/${project.slug}</loc>${lastmod}</url>`);
     }
 

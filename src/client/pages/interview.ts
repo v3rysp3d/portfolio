@@ -42,7 +42,8 @@ function applyMeta(msg: HTMLElement, meta: MessageMeta): void {
   if (!blocked) {
     const numbers = document.createElement('span');
     numbers.textContent =
-      `${meta.outputTokens} TOK · ${meta.latencyMs}MS` + (meta.cacheReadTokens > 0 ? ' · CACHED' : '');
+      `${meta.outputTokens} TOK · ${meta.latencyMs}MS` +
+      (meta.cacheReadTokens > 0 ? ' · CACHED' : '');
     line.appendChild(numbers);
   }
   const badge = (cls: string, text: string): void => {
@@ -75,7 +76,11 @@ export function initInterviewChat(): void {
     log!.scrollTop = log!.scrollHeight;
   }
 
-  function addMessage(role: 'user' | 'assistant', text: string, opts?: { pending?: boolean }): HTMLElement {
+  function addMessage(
+    role: 'user' | 'assistant',
+    text: string,
+    opts?: { pending?: boolean },
+  ): HTMLElement {
     const msg = document.createElement('div');
     msg.className = `chat-msg chat-msg--${role}${opts?.pending ? ' is-pending' : ''}`;
     const body = document.createElement('div');
@@ -136,7 +141,9 @@ export function initInterviewChat(): void {
           if (data.meta) applyMeta(pending, data.meta);
           setRemaining(data.remainingTurns ?? 0);
           if ((data.remainingTurns ?? 0) <= 0) {
-            lockComposer("You've used all your questions for this interview. Thanks for your time!");
+            lockComposer(
+              "You've used all your questions for this interview. Thanks for your time!",
+            );
           } else {
             enable(true);
             input.focus();
