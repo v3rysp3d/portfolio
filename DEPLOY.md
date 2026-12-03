@@ -268,6 +268,14 @@ git pull
 docker compose up -d --build
 ```
 
+If the release adds content (a new content pack), run the seed again after
+the upgrade. It only adds what is missing and never overwrites what you have
+edited in the admin panel:
+
+```bash
+docker compose exec app node dist/db/seed.js
+```
+
 Back up first if the release notes mention a migration — migrations only move
 forward.
 

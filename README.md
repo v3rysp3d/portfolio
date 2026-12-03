@@ -21,6 +21,7 @@ and emails are printed to the console.
 
 - [Stack](#stack)
 - [Quick start](#quick-start)
+- [Content](#content)
 - [Architecture](#architecture)
 - [The AI interview](#the-ai-interview)
 - [Security model](#security-model)
@@ -76,6 +77,23 @@ visitor's magic link the same way.
 | `npm run check`                            | All of the above, as CI runs them                         |
 | `npm run eval`                             | Run the eval harness (offline and free without an API key) |
 | `npm run seed` / `npm run load:resume`     | Seed an empty database / overwrite profile and timeline   |
+
+## Content
+
+Everything the public pages show is stored in SQLite and edited in the admin
+panel: the profile, the timeline (each entry can carry CV bullets), skills,
+projects, and the **work record** — the in-depth page about the current role at
+`/work`, with headline figures, a month-by-month output chart and the wider
+contributions. The chart is server-rendered as an ordered list with decorative
+SVG bars, so it reads the same with scripts off, at phone width and to a screen
+reader.
+
+The real content ships with the repository (`src/db/resumeData.ts`,
+`src/db/ictContent.ts`) and is loaded by `npm run seed`. New content arrives as
+a *content pack* that the seed applies once per database: it adds what is
+missing, replaces only text that is still exactly what an earlier seed wrote,
+and never touches anything edited in the admin panel. Re-running the seed on a
+live database after an upgrade is therefore safe.
 
 ## Architecture
 
@@ -269,7 +287,7 @@ The app is built to sit on the public internet behind a TLS-terminating proxy.
 ## Testing
 
 ```bash
-npm test          # 192 tests, about 3 seconds, no network
+npm test          # 213 tests, about 3 seconds, no network
 npm run check     # typecheck + lint + format check + tests
 ```
 
@@ -345,7 +363,7 @@ backups and upgrades.
 ```
 src/
 ├─ config/        loadConfig(env) and the process-wide config for entry points
-├─ db/            Database (connection + migration runner), migrations/, seed
+├─ db/            Database (connection + migration runner), migrations/, seed, content packs
 ├─ models/        domain types + row mappers
 ├─ repositories/  SQL data access
 ├─ services/      business logic

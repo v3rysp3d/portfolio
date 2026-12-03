@@ -8,6 +8,11 @@
           <%= item.company %><% if (item.location) { %> <span class="timeline__loc">· <%= item.location %></span><% } %>
         </p>
         <% if (item.summary) { %><p class="timeline__summary"><%= item.summary %></p><% } %>
+        <% if (item.highlights && item.highlights.length > 0) { %>
+          <ul class="highlight-list">
+            <% item.highlights.forEach(function (highlight) { %><li><%= highlight %></li><% }); %>
+          </ul>
+        <% } %>
         <% if (item.url) { %>
           <a class="timeline__link" href="<%= item.url %>" target="_blank" rel="noopener noreferrer"><%= helpers.displayHost(item.url) || 'View' %> ↗</a>
         <% } %>

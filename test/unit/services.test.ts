@@ -28,6 +28,8 @@ import { StubLlmProvider } from '../../src/services/llm/StubLlmProvider';
 import { PersonaService } from '../../src/services/PersonaService';
 import { ProfileService } from '../../src/services/ProfileService';
 import { ProjectService } from '../../src/services/ProjectService';
+import { WorkRecordService } from '../../src/services/WorkRecordService';
+import { WorkRecordRepository } from '../../src/repositories/WorkRecordRepository';
 import { FieldValidationError } from '../../src/utils/errors';
 import { projectSchema } from '../../src/utils/validation';
 import { FakeLlmProvider, llmResult, memoryDatabase } from '../helpers/fakes';
@@ -116,6 +118,7 @@ describe('ContentService + PersonaService', () => {
       profiles,
       content,
       new ProjectService(new ProjectRepository(conn)),
+      new WorkRecordService(new WorkRecordRepository(conn), new ProjectRepository(conn)),
     );
   });
   afterEach(() => db.close());
@@ -143,6 +146,7 @@ describe('ContentService + PersonaService', () => {
       startDate: '2023',
       endDate: null,
       summary: null,
+      highlights: [],
       url: null,
       sortOrder: 0,
     });
@@ -311,6 +315,7 @@ describe('yearsActive', () => {
     startDate,
     endDate: null,
     summary: null,
+    highlights: [],
     url: null,
     sortOrder: 0,
   });

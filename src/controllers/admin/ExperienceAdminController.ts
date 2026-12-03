@@ -25,6 +25,7 @@ export class ExperienceAdminController {
       startDate: '',
       endDate: '',
       summary: '',
+      highlights: '',
       url: '',
       sortOrder: this.content.nextExperienceSortOrder(),
     });
@@ -44,6 +45,7 @@ export class ExperienceAdminController {
       startDate: experience.startDate ?? '',
       endDate: experience.endDate ?? '',
       summary: experience.summary ?? '',
+      highlights: experience.highlights.join('\n'),
       url: experience.url ?? '',
       sortOrder: experience.sortOrder,
     });

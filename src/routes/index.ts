@@ -4,6 +4,7 @@ import type { ExperienceAdminController } from '../controllers/admin/ExperienceA
 import type { InterviewAdminController } from '../controllers/admin/InterviewAdminController';
 import type { ProjectAdminController } from '../controllers/admin/ProjectAdminController';
 import type { SkillAdminController } from '../controllers/admin/SkillAdminController';
+import type { WorkRecordAdminController } from '../controllers/admin/WorkRecordAdminController';
 import type { AuthController } from '../controllers/AuthController';
 import type { InterviewController } from '../controllers/InterviewController';
 import type { LabController } from '../controllers/LabController';
@@ -24,6 +25,7 @@ export interface ControllerSet {
   projects: ProjectAdminController;
   experience: ExperienceAdminController;
   skills: SkillAdminController;
+  workRecord: WorkRecordAdminController;
   interviewAdmin: InterviewAdminController;
 }
 
@@ -67,6 +69,7 @@ export function createRoutes(c: ControllerSet, guards: RouteGuards): Router {
   // ── Public site ───────────────────────────────────────────────────────────
   router.get('/', c.pub.home);
   router.get('/cv', c.pub.cv);
+  router.get('/work', c.pub.work);
   router.get('/projects', c.pub.projectsIndex);
   router.get('/projects/:slug', c.pub.projectDetail);
 
@@ -112,6 +115,10 @@ export function createRoutes(c: ControllerSet, guards: RouteGuards): Router {
   mountCrud(admin, '/projects', c.projects);
   mountCrud(admin, '/experience', c.experience);
   mountCrud(admin, '/skills', c.skills);
+
+  admin.get('/work-record', c.workRecord.form);
+  admin.post('/work-record', c.workRecord.update);
+  admin.post('/work-record/delete', c.workRecord.remove);
 
   admin.get('/profile', c.account.profileForm);
   admin.post('/profile', c.account.updateProfile);

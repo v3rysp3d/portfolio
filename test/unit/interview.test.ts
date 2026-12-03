@@ -21,6 +21,8 @@ import { TraceRecorder } from '../../src/services/observability/TraceRecorder';
 import { PersonaService } from '../../src/services/PersonaService';
 import { ProfileService } from '../../src/services/ProfileService';
 import { ProjectService } from '../../src/services/ProjectService';
+import { WorkRecordService } from '../../src/services/WorkRecordService';
+import { WorkRecordRepository } from '../../src/repositories/WorkRecordRepository';
 import {
   CapturingEmailTransport,
   FakeLlmProvider,
@@ -67,6 +69,7 @@ function harness(env: Record<string, string> = {}): Harness {
     profiles,
     new ContentService(new ExperienceRepository(conn), new SkillRepository(conn)),
     new ProjectService(new ProjectRepository(conn)),
+    new WorkRecordService(new WorkRecordRepository(conn), new ProjectRepository(conn)),
   );
   const llm = new FakeLlmProvider();
   const email = new CapturingEmailTransport();

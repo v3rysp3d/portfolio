@@ -4,6 +4,7 @@ import type { Profile } from '../models/Profile';
 import type { ContentService } from '../services/ContentService';
 import type { ProofTile } from '../services/lab/LabService';
 import type { ProjectService } from '../services/ProjectService';
+import type { WorkRecordService } from '../services/WorkRecordService';
 import { NotFoundError } from '../utils/errors';
 import { buildPersonJsonLd, buildWebSiteJsonLd } from '../utils/seo';
 
@@ -21,6 +22,7 @@ export class PublicController {
   constructor(
     private readonly projects: ProjectService,
     private readonly content: ContentService,
+    private readonly workRecord: WorkRecordService,
     private readonly view: PublicViewOptions,
   ) {}
 
@@ -30,6 +32,7 @@ export class PublicController {
       title: null, // home uses the site name as the document title
       canonicalUrl: `${this.view.siteUrl}/`,
       jsonLd: buildWebSiteJsonLd(profile, `${this.view.siteUrl}/`),
+      workRecord: this.workRecord.getView(),
       selectedProjects: this.selectedProjects(),
       totalProjects: this.projects.listVisible().length,
       work: this.content.listByKind('work'),
@@ -38,6 +41,18 @@ export class PublicController {
       skillGroups: this.content.listSkillGroups(),
       proofTiles: this.view.proofTiles ? this.view.proofTiles() : null,
       isAuthenticated: Boolean(req.session.user),
+    });
+  };
+
+  /** The in-depth record of the current role; absent until one is written. */
+  work = (_req: Request, res: Response): void => {
+    const view = this.workRecord.getView();
+    if (!view) throw new NotFoundError('There is no work record yet.');
+    res.render('public/work', {
+      title: view.record.title,
+      description: view.record.lede || view.record.meta,
+      canonicalUrl: `${this.view.siteUrl}/work`,
+      workRecord: view,
     });
   };
 
@@ -65,6 +80,7 @@ export class PublicController {
       // A hidden project previewed by the admin must not be indexed.
       noindex: !project.visible,
       project,
+      partOfWorkRecord: this.belongsToWorkRecord(project.category),
     });
   };
 
@@ -84,6 +100,7 @@ export class PublicController {
       education,
       certifications: this.content.listByKind('certification'),
       skillGroups,
+      workRecordTitle: this.workRecord.get()?.title ?? null,
       selectedProjects: this.selectedProjects(),
       // Server-rendered stats (count-ups only decorate these numbers).
       stats: {
@@ -93,6 +110,14 @@ export class PublicController {
       },
     });
   };
+
+  /** The work record's title if `category` is the one it lists, else null. */
+  private belongsToWorkRecord(category: string | null): string | null {
+    const record = this.workRecord.get();
+    if (!record || !category || !record.projectCategory) return null;
+    const same = category.trim().toLowerCase() === record.projectCategory.trim().toLowerCase();
+    return same ? record.title : null;
+  }
 
   /** Featured projects, falling back to the first visible ones if none are flagged. */
   private selectedProjects() {

@@ -11,6 +11,8 @@ import { ProjectRepository } from '../repositories/ProjectRepository';
 import { ProfileService } from '../services/ProfileService';
 import { ContentService } from '../services/ContentService';
 import { ProjectService } from '../services/ProjectService';
+import { WorkRecordService } from '../services/WorkRecordService';
+import { WorkRecordRepository } from '../repositories/WorkRecordRepository';
 import { PersonaService } from '../services/PersonaService';
 import { AnthropicProvider } from '../services/llm/AnthropicProvider';
 import { StubLlmProvider } from '../services/llm/StubLlmProvider';
@@ -47,8 +49,13 @@ async function main(): Promise<void> {
     new ExperienceRepository(conn),
     new SkillRepository(conn),
   );
-  const projectService = new ProjectService(new ProjectRepository(conn));
-  const persona = new PersonaService(profileService, contentService, projectService);
+  const projectRepo = new ProjectRepository(conn);
+  const persona = new PersonaService(
+    profileService,
+    contentService,
+    new ProjectService(projectRepo),
+    new WorkRecordService(new WorkRecordRepository(conn), projectRepo),
+  );
   const systemPrompt = persona.buildSystemPrompt();
 
   const subjectModel = live ? config.interview.llmModel : 'stub';

@@ -1,7 +1,11 @@
 <%- include('../partials/head', { nav: 'public', bodyClass: 'page-project' }) %>
 
 <article class="project">
-  <a href="/projects" class="backlink">← All projects</a>
+  <% if (partOfWorkRecord) { %>
+    <a href="/work" class="backlink">← <%= partOfWorkRecord %></a>
+  <% } else { %>
+    <a href="/projects" class="backlink">← All projects</a>
+  <% } %>
 
   <header class="project__header animate-rise">
     <p class="eyebrow">
@@ -34,7 +38,7 @@
     </figure>
   <% } %>
 
-  <div class="project__body">
+  <div class="project__body <%= project.techStack.length === 0 ? 'project__body--full' : '' %>">
     <div class="prose">
       <% if (project.description) { %>
         <%- helpers.paragraphsHtml(project.description) %>
@@ -43,12 +47,14 @@
       <% } %>
     </div>
 
-    <aside class="project__aside">
-      <h2 class="aside__title">Tech stack</h2>
-      <ul class="tag-list">
-        <% project.techStack.forEach(function (t) { %><li class="tag"><%= t %></li><% }); %>
-      </ul>
-    </aside>
+    <% if (project.techStack.length > 0) { %>
+      <aside class="project__aside">
+        <h2 class="aside__title">Tech stack</h2>
+        <ul class="tag-list">
+          <% project.techStack.forEach(function (t) { %><li class="tag"><%= t %></li><% }); %>
+        </ul>
+      </aside>
+    <% } %>
   </div>
 </article>
 

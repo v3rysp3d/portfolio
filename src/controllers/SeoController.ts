@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express';
 import type { ProjectService } from '../services/ProjectService';
+import type { WorkRecordService } from '../services/WorkRecordService';
 
 function escapeXml(value: string): string {
   return value
@@ -18,6 +19,7 @@ function escapeXml(value: string): string {
 export class SeoController {
   constructor(
     private readonly projects: ProjectService,
+    private readonly workRecord: WorkRecordService,
     private readonly siteUrl: string,
     private readonly labEnabled: boolean,
   ) {}
@@ -42,6 +44,7 @@ export class SeoController {
 
   sitemap = (_req: Request, res: Response): void => {
     const staticPaths = ['/', '/cv', '/projects', '/interview'];
+    if (this.workRecord.get()) staticPaths.splice(1, 0, '/work');
     if (this.labEnabled) staticPaths.push('/lab', '/lab/red-team');
 
     const entry = (path: string, lastmod?: string): string =>

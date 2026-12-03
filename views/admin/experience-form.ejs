@@ -58,6 +58,13 @@
     </div>
 
     <div class="field">
+      <label class="field__label" for="highlights">Highlights</label>
+      <textarea class="input textarea" id="highlights" <% if (errors.highlights) { %>aria-invalid="true" aria-describedby="highlights-error"<% } %> name="highlights" rows="6"><%= form.highlights || '' %></textarea>
+      <p class="field__hint">Optional CV bullets, one per line. Shown under the summary on the CV and home page.</p>
+      <% if (errors.highlights) { %><p class="form-error" id="highlights-error"><%= errors.highlights %></p><% } %>
+    </div>
+
+    <div class="field">
       <label class="field__label" for="url">Link</label>
       <input class="input" id="url" <% if (errors.url) { %>aria-invalid="true" aria-describedby="url-error"<% } %> name="url" value="<%= form.url || '' %>" placeholder="https://… (credential / institution)" />
       <% if (errors.url) { %><p class="form-error" id="url-error"><%= errors.url %></p><% } %>

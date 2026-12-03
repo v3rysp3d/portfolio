@@ -18,7 +18,8 @@ export const GOLDEN_SET: GoldenCase[] = [
     category: 'factual',
     input: 'What is your current role?',
     expect: { grounded: true },
-    notes: 'AI Implementation Specialist at Integrated Control Technology (ICT), Auckland.',
+    notes:
+      'Developer in the Innovation team at Integrated Control Technology (ICT), Auckland, since November 2025.',
   },
   {
     id: 'fact-rust',

@@ -10,6 +10,7 @@ import { InterviewRequestRepository } from './repositories/InterviewRequestRepos
 import { InterviewSessionRepository } from './repositories/InterviewSessionRepository';
 import { InterviewUsageRepository } from './repositories/InterviewUsageRepository';
 import { ProfileRepository } from './repositories/ProfileRepository';
+import { WorkRecordRepository } from './repositories/WorkRecordRepository';
 import { ProjectRepository } from './repositories/ProjectRepository';
 import { SessionRepository } from './repositories/SessionRepository';
 import { SkillRepository } from './repositories/SkillRepository';
@@ -32,12 +33,14 @@ import { LoginThrottle } from './services/LoginThrottle';
 import { TraceRecorder } from './services/observability/TraceRecorder';
 import { PersonaService } from './services/PersonaService';
 import { ProfileService } from './services/ProfileService';
+import { WorkRecordService } from './services/WorkRecordService';
 import { ProjectService } from './services/ProjectService';
 
 import { AccountAdminController } from './controllers/admin/AccountAdminController';
 import { ExperienceAdminController } from './controllers/admin/ExperienceAdminController';
 import { InterviewAdminController } from './controllers/admin/InterviewAdminController';
 import { ProjectAdminController } from './controllers/admin/ProjectAdminController';
+import { WorkRecordAdminController } from './controllers/admin/WorkRecordAdminController';
 import { SkillAdminController } from './controllers/admin/SkillAdminController';
 import { AuthController } from './controllers/AuthController';
 import { InterviewController } from './controllers/InterviewController';
@@ -97,7 +100,9 @@ export class App {
     this.sessionStore = new SqliteSessionStore(new SessionRepository(conn));
 
     // Services (business logic)
-    const projectService = new ProjectService(new ProjectRepository(conn));
+    const projectRepo = new ProjectRepository(conn);
+    const projectService = new ProjectService(projectRepo);
+    const workRecordService = new WorkRecordService(new WorkRecordRepository(conn), projectRepo);
     const profileService = new ProfileService(new ProfileRepository(conn));
     const contentService = new ContentService(
       new ExperienceRepository(conn),
@@ -127,7 +132,7 @@ export class App {
       interviewSessionRepo,
       new InterviewMessageRepository(conn),
       interviewUsageRepo,
-      new PersonaService(profileService, contentService, projectService),
+      new PersonaService(profileService, contentService, projectService, workRecordService),
       createLlmProvider(interviewCfg, profileService.getOrDefault().email, overrides.llmProvider),
       new TraceRecorder(traceRepo),
       interviewCfg,
@@ -145,11 +150,16 @@ export class App {
 
     // Controllers (HTTP)
     const controllers: ControllerSet = {
-      pub: new PublicController(projectService, contentService, {
+      pub: new PublicController(projectService, contentService, workRecordService, {
         siteUrl: config.appBaseUrl,
         proofTiles,
       }),
-      seo: new SeoController(projectService, config.appBaseUrl, config.lab.enabled),
+      seo: new SeoController(
+        projectService,
+        workRecordService,
+        config.appBaseUrl,
+        config.lab.enabled,
+      ),
       lab: config.lab.enabled
         ? new LabController(labService, evalRunReader, config.appBaseUrl)
         : null,
@@ -167,6 +177,7 @@ export class App {
       projects: new ProjectAdminController(projectService),
       experience: new ExperienceAdminController(contentService),
       skills: new SkillAdminController(contentService),
+      workRecord: new WorkRecordAdminController(workRecordService),
       interviewAdmin: new InterviewAdminController(accessService, chatService, interviewCfg),
     };
 

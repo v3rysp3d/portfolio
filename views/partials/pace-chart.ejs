@@ -1,0 +1,31 @@
+<%#
+  Month-by-month output chart. Server-rendered: every number and caption is
+  real text in an ordered list, and the bars are decoration (aria-hidden SVG,
+  sized by attributes so the strict CSP needs no inline styles). Columns on
+  wide screens, rows on narrow ones — the CSS shows whichever <rect> fits.
+  Locals: record, chart, headingTag ('h2' | 'h3'), chartId.
+%>
+<figure class="pace" aria-labelledby="<%= chartId %>-title">
+  <figcaption class="pace__head">
+    <<%= headingTag %> class="pace__title" id="<%= chartId %>-title"><%= record.chartTitle || 'Month by month' %></<%= headingTag %>>
+    <% if (record.chartSubtitle) { %><p class="pace__subtitle"><%= record.chartSubtitle %></p><% } %>
+  </figcaption>
+
+  <ol class="pace__list">
+    <% chart.forEach(function (month) { %>
+      <li class="pace__month <%= month.peak ? 'is-peak' : '' %> <%= month.partial ? 'is-partial' : '' %>">
+        <span class="pace__label"><%= month.label %></span>
+        <span class="pace__value"><%= month.count %><span class="sr-only"> merged</span></span>
+        <svg class="pace__bar" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <rect class="pace__bar-col" x="0" y="<%= (100 - month.percent).toFixed(1) %>" width="100" height="<%= month.percent.toFixed(1) %>" />
+          <rect class="pace__bar-row" x="0" y="0" width="<%= month.percent.toFixed(1) %>" height="100" />
+        </svg>
+        <p class="pace__caption">
+          <% if (month.peak) { %><span class="pace__tag">Peak</span> <% } %><% if (month.partial) { %><span class="pace__tag pace__tag--partial">Part month</span> <% } %><%= month.caption %>
+        </p>
+      </li>
+    <% }); %>
+  </ol>
+
+  <% if (record.chartNote) { %><p class="pace__note"><%= record.chartNote %></p><% } %>
+</figure>

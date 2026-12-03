@@ -1,4 +1,11 @@
 import { z } from 'zod';
+import { splitHighlights } from '../models/Experience';
+import {
+  parseFigureLines,
+  parseMonthLines,
+  parseNoteLines,
+  type LineParse,
+} from '../models/WorkRecord';
 
 /**
  * Form/validation schemas. These accept raw HTML-form values (everything arrives
@@ -98,8 +105,49 @@ export const experienceSchema = z.object({
   startDate: optionalText(40),
   endDate: optionalText(40),
   summary: optionalText(2000),
+  highlights: z.preprocess(
+    (v) => (typeof v === 'string' ? splitHighlights(v) : []),
+    z.array(z.string().max(600, 'Keep each bullet under 600 characters')).max(20),
+  ),
   url: optionalUrl,
   sortOrder: z.preprocess(toInt, z.number().int().min(0).max(1_000_000)),
+});
+
+/** A textarea of "a | b" lines, parsed into a typed list or rejected with the line number. */
+function lineList<T>(parse: (text: string) => LineParse<T>, maxItems: number) {
+  return z
+    .preprocess((v) => (typeof v === 'string' ? v : ''), z.string().max(20_000))
+    .transform((text, ctx): T[] => {
+      const result = parse(text);
+      if (!result.ok) {
+        ctx.addIssue({ code: 'custom', message: result.error });
+        return z.NEVER;
+      }
+      if (result.items.length > maxItems) {
+        ctx.addIssue({ code: 'custom', message: `At most ${maxItems} lines` });
+        return z.NEVER;
+      }
+      return result.items;
+    });
+}
+
+const plainText = (max: number) =>
+  z.preprocess((v) => (typeof v === 'string' ? v.trim() : ''), z.string().max(max));
+
+export const workRecordSchema = z.object({
+  title: z.string().trim().min(1, 'Title is required').max(200),
+  meta: plainText(200),
+  lede: plainText(2000),
+  figures: lineList(parseFigureLines, 8),
+  chartTitle: plainText(200),
+  chartSubtitle: plainText(200),
+  months: lineList(parseMonthLines, 24),
+  chartNote: plainText(600),
+  builtIntro: plainText(600),
+  projectCategory: plainText(100),
+  beyondIntro: plainText(600),
+  beyondItems: lineList(parseNoteLines, 40),
+  sourceNote: plainText(600),
 });
 
 export const skillSchema = z.object({

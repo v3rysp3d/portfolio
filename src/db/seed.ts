@@ -11,11 +11,14 @@ import { LoginThrottle } from '../services/LoginThrottle';
 import type { ProjectInput } from '../models/Project';
 import type { SkillInput } from '../models/Skill';
 import { RESUME_PROFILE, RESUME_TIMELINE } from './resumeData';
+import { applyContentPacks } from './contentPacks';
+import { ContentPackRepository } from '../repositories/ContentPackRepository';
+import { WorkRecordRepository } from '../repositories/WorkRecordRepository';
 
 /**
- * Idempotent seed. Each section only runs if its table is empty, so it is safe
- * to run repeatedly. All project copy is intentionally generic and
- * confidentiality-safe; refine everything from the admin panel.
+ * Idempotent seed. Each section only runs if its table is empty, and each
+ * content pack is applied once, so it is safe to run repeatedly — including on
+ * a live database after an upgrade. Refine everything from the admin panel.
  */
 async function seed(): Promise<void> {
   const database = new Database(config.databasePath);
@@ -33,6 +36,18 @@ async function seed(): Promise<void> {
   seedProjects(projects);
   seedExperience(experiences);
   seedSkills(skills);
+
+  // Real content added since the first seed. Runs on existing databases too,
+  // once, and never overwrites what was edited in the admin panel.
+  const changes = applyContentPacks(conn, {
+    packs: new ContentPackRepository(conn),
+    profiles,
+    experiences,
+    projects,
+    skills,
+    workRecords: new WorkRecordRepository(conn),
+  });
+  for (const change of changes) console.log(`[seed] ${change}`);
 
   database.close();
   console.log('\n[seed] Done.');
