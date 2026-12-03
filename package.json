@@ -2,7 +2,7 @@
   "name": "nathan-burr-portfolio",
   "version": "1.0.0",
   "private": true,
-  "description": "Personal portfolio website for Nathan Burr — project showcase with an admin-managed SQLite backend.",
+  "description": "Personal portfolio and CV site: server-rendered Express + SQLite with an admin panel, and an approval-gated, cost-capped, evaluated AI interview persona.",
   "author": "Nathan Burr",
   "license": "UNLICENSED",
   "scripts": {
@@ -61,7 +61,7 @@
     "typescript-eslint": "^8.74.0"
   },
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=22.0.0"
   },
   "overrides": {
     "qs": "^6.16.2"

@@ -38,6 +38,8 @@ async function seed(): Promise<void> {
   console.log('\n[seed] Done.');
 }
 
+const MIN_ADMIN_PASSWORD_LENGTH = 12;
+
 async function seedAdmin(auth: AuthService): Promise<void> {
   const username = (process.env.ADMIN_USERNAME ?? 'nathan').trim() || 'nathan';
   let password = process.env.ADMIN_PASSWORD ?? '';
@@ -46,6 +48,9 @@ async function seedAdmin(auth: AuthService): Promise<void> {
   if (!password) {
     password = crypto.randomBytes(15).toString('base64url'); // ~20 chars
     generated = true;
+  } else if (password.length < MIN_ADMIN_PASSWORD_LENGTH) {
+    // Same floor the change-password form enforces.
+    throw new Error(`ADMIN_PASSWORD must be at least ${MIN_ADMIN_PASSWORD_LENGTH} characters.`);
   }
 
   const created = await auth.ensureInitialAdmin(username, password);

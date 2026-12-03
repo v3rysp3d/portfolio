@@ -1,6 +1,17 @@
-# Single-box deploy: the app container behind Caddy (automatic HTTPS).
-# Secrets (SESSION_SECRET, ANTHROPIC_API_KEY, SES creds/region) come from the
-# host environment / a gitignored .env — never commit them. See DEPLOY.md.
+# The app as one container, meant to sit behind a TLS-terminating reverse proxy.
+#
+#   # A reverse proxy already runs on the host → publish the app on loopback:
+#   docker compose -f docker-compose.yml -f docker-compose.host-proxy.yml up -d --build
+#
+#   # A reverse proxy already runs in Docker → attach it to this project's
+#   # network and proxy to app:3000 (this file alone publishes nothing):
+#   docker compose up -d --build
+#
+#   # Nothing in front yet → use the bundled Caddy (automatic HTTPS):
+#   docker compose --profile caddy up -d --build
+#
+# Secrets (SESSION_SECRET, optionally ANTHROPIC_API_KEY) come from a gitignored
+# .env file or the host environment — never commit them. See DEPLOY.md.
 
 services:
   app:
@@ -11,26 +22,34 @@ services:
     environment:
       NODE_ENV: production
       PORT: '3000'
-      # App sits behind Caddy (TLS terminator) — trust X-Forwarded-* so secure
-      # cookies and client-IP rate limiting work.
+      # One proxy hop in front (TLS terminator): trust its X-Forwarded-* headers
+      # so secure cookies and client-IP rate limiting work.
       TRUST_PROXY: 'true'
       DATABASE_PATH: /app/data/portfolio.db
     volumes:
+      # The SQLite database. Back this up; it is the only state.
       - app_data:/app/data
     expose:
-      - '3000' # internal only; not published to the host
+      - '3000' # compose network only; nothing is published to the host here
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
 
+  # Optional bundled reverse proxy. Skip it if you already run one.
   caddy:
+    profiles: ['caddy']
     image: caddy:2
     restart: unless-stopped
     depends_on:
-      - app
+      app:
+        condition: service_healthy
     ports:
       - '80:80'
       - '443:443'
     environment:
-      # Set to your domain (e.g. interview.example.com) for auto-HTTPS,
-      # or ":80" to serve plain HTTP locally for a smoke test.
+      # Your domain (e.g. portfolio.example.com) for automatic HTTPS,
+      # or ":80" to serve plain HTTP for a local smoke test.
       SITE_ADDRESS: ${SITE_ADDRESS:-:80}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro

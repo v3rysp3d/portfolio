@@ -1,44 +1,59 @@
-# CI: build + the AI-quality gate. Runs entirely free — the eval job uses the
-# offline stub provider + deterministic judge (no ANTHROPIC_API_KEY in CI), so
-# it verifies plumbing and the guardrail-enforced safety behaviour on every
-# push. Publishing a run to /lab stays a deliberate act: commit the JSON.
+# CI: static checks, the test suite, a production build, and the AI-quality
+# gate. Everything runs offline and free — tests fake the model and the email
+# transport, and the eval job uses the stub provider with the deterministic
+# judge, so no API key is ever present in CI.
 name: ci
 
 on:
   push:
-    branches: [main, v2-rebuild]
+    branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  build:
+  check:
+    name: lint · typecheck · test · build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
       - run: npm run typecheck
+      - run: npm test
       - run: npm run build
+      - run: npm audit --omit=dev --audit-level=high
 
   eval-gate:
+    name: offline eval gate
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      # Fresh SQLite; the seeded admin password is ephemeral and discarded.
+      # Fresh SQLite; the seeded admin account is ephemeral and discarded.
       - run: npm run seed
+      # Publishing a run to /lab stays a deliberate act (commit the JSON), so
+      # the CI run is written outside the tracked eval-runs/ directory.
       - name: Offline eval gate (stub model, deterministic judge, $0)
-        run: EVAL_STRICT=1 npm run eval
+        run: EVAL_STRICT=1 EVAL_OUTPUT_DIR="$RUNNER_TEMP/eval" npm run eval
       - name: Upload run artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: eval-run
-          path: eval-runs/*.json
+          path: ${{ runner.temp }}/eval/*.json
           if-no-files-found: warn
