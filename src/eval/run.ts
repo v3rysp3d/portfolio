@@ -1,7 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { APP_ROOT, config } from '../config/env';
+import { config } from '../config';
+import { APP_ROOT } from '../config/env';
 import { Database } from '../db/Database';
 import { ProfileRepository } from '../repositories/ProfileRepository';
 import { ExperienceRepository } from '../repositories/ExperienceRepository';
@@ -14,11 +15,8 @@ import { PersonaService } from '../services/PersonaService';
 import { AnthropicProvider } from '../services/llm/AnthropicProvider';
 import { StubLlmProvider } from '../services/llm/StubLlmProvider';
 import { GuardedLlmProvider } from '../services/llm/GuardedLlmProvider';
+import { createGuardrailPipeline } from '../services/llm/createLlmProvider';
 import type { LlmProvider } from '../services/llm/LlmProvider';
-import { GuardrailPipeline } from '../services/guardrails/GuardrailPipeline';
-import { InjectionGuard } from '../services/guardrails/InjectionGuard';
-import { PiiGuard } from '../services/guardrails/PiiGuard';
-import { ScopeGuard } from '../services/guardrails/ScopeGuard';
 
 import { GOLDEN_SET } from './goldenSet';
 import { HeuristicJudge, LlmJudge } from './Judge';
@@ -31,9 +29,9 @@ import type { EvalRunResult, Judge } from './types';
  * Live mode (Anthropic key present): the real chat model answers each golden
  * case and an LLM judge scores it. Offline mode (no key / stub): the no-cost
  * stub answers and a deterministic heuristic judge runs — a free plumbing pass.
- * Either way a JSON run is written to data/eval-runs/ and the gate result is
+ * Either way a JSON run is written to eval-runs/ and the gate result is
  * printed. With EVAL_STRICT=1 (or in live mode) a failing gate exits non-zero,
- * which is what M2 will wire into CI.
+ * which is how CI uses it.
  */
 async function main(): Promise<void> {
   const live =
@@ -61,16 +59,13 @@ async function main(): Promise<void> {
         apiKey: config.interview.anthropicApiKey,
         model: subjectModel,
         maxTokens: config.interview.llmMaxTokens,
+        timeoutMs: config.interview.llmTimeoutMs,
       })
     : new StubLlmProvider();
 
-  // Same guardrail pipeline as production (app.ts) — eval/prod parity is the
+  // Same guardrail pipeline as production (createLlmProvider.ts) — eval/prod parity is the
   // point: the safety pass-rate published on /lab describes the live chat.
-  const guardrails = new GuardrailPipeline([
-    new InjectionGuard(),
-    new PiiGuard(profileService.getOrDefault().email),
-    new ScopeGuard(),
-  ]);
+  const guardrails = createGuardrailPipeline(profileService.getOrDefault().email);
   const subject: LlmProvider = new GuardedLlmProvider(rawSubject, guardrails, true);
 
   const judge: Judge = live
@@ -79,6 +74,7 @@ async function main(): Promise<void> {
           apiKey: config.interview.anthropicApiKey,
           model: judgeModel,
           maxTokens: 600,
+          timeoutMs: config.interview.llmTimeoutMs,
         }),
       )
     : new HeuristicJudge();
@@ -107,7 +103,7 @@ async function main(): Promise<void> {
     );
   }
 
-  tryClose(db);
+  db.close();
 
   const strict = mode === 'live' || boolEnv('EVAL_STRICT');
   if (strict && !result.gatePassed) {
@@ -149,7 +145,9 @@ function report(r: EvalRunResult): void {
 function writeRun(r: EvalRunResult): string {
   // Tracked directory (NOT data/, which is a gitignored volume in prod) —
   // committing a run is how it gets published to /lab.
-  const dir = path.join(APP_ROOT, 'eval-runs');
+  // EVAL_OUTPUT_DIR redirects a throwaway run so it doesn't land in the repo.
+  const override = process.env.EVAL_OUTPUT_DIR?.trim();
+  const dir = override ? path.resolve(override) : path.join(APP_ROOT, 'eval-runs');
   fs.mkdirSync(dir, { recursive: true });
   const stamp = r.startedAt.replace(/[:.]/g, '-');
   const out = path.join(dir, `eval-${stamp}.json`);
@@ -171,15 +169,6 @@ function numberEnv(name: string, fallback: number): number {
 function boolEnv(name: string): boolean {
   const v = (process.env[name] ?? '').trim().toLowerCase();
   return ['1', 'true', 'yes', 'on'].includes(v);
-}
-
-function tryClose(db: Database): void {
-  const maybe = db.connection as unknown as { close?: () => void };
-  try {
-    maybe.close?.();
-  } catch {
-    /* best-effort */
-  }
 }
 
 main().catch((err) => {

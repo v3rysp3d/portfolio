@@ -13,15 +13,19 @@ function timingSafeEqual(a: string, b: string): boolean {
 
 /**
  * Synchroniser-token CSRF protection. A random token is minted per session and
- * exposed to templates as `res.locals.csrfToken`; every state-changing request
- * must echo it back (hidden `_csrf` form field or `X-CSRF-Token` header), and it
- * is compared in constant time.
+ * exposed to templates as `csrfToken()`; every state-changing request must echo
+ * it back (hidden `_csrf` form field or `X-CSRF-Token` header), and it is
+ * compared in constant time.
+ *
+ * The token is minted lazily — only when a template actually calls
+ * `csrfToken()`. Pages without a form therefore never create a session, so
+ * ordinary visitors and crawlers get no cookie and cost no database write.
  */
 export function csrfProtection(req: Request, res: Response, next: NextFunction): void {
-  if (!req.session.csrfToken) {
-    req.session.csrfToken = crypto.randomBytes(32).toString('base64url');
-  }
-  res.locals.csrfToken = req.session.csrfToken;
+  res.locals.csrfToken = (): string => {
+    req.session.csrfToken ??= crypto.randomBytes(32).toString('base64url');
+    return req.session.csrfToken;
+  };
 
   if (SAFE_METHODS.has(req.method.toUpperCase())) {
     next();

@@ -1,7 +1,4 @@
 import path from 'node:path';
-import dotenv from 'dotenv';
-
-dotenv.config();
 
 /**
  * Project root, resolved relative to this compiled/transpiled file.
@@ -13,20 +10,38 @@ dotenv.config();
  */
 export const APP_ROOT = path.resolve(__dirname, '..', '..');
 
-function bool(value: string | undefined, fallback = false): boolean {
-  if (value === undefined) return fallback;
-  return ['1', 'true', 'yes', 'on'].includes(value.trim().toLowerCase());
-}
-
-function int(value: string | undefined, fallback: number): number {
-  if (value === undefined || value.trim() === '') return fallback;
-  const n = Number.parseInt(value, 10);
-  return Number.isFinite(n) ? n : fallback;
-}
+/** The slice of `process.env` the loader reads — a plain record keeps it pure. */
+export type Env = Readonly<Record<string, string | undefined>>;
 
 export type LlmProviderKind = 'anthropic' | 'stub';
 export type EmailTransportKind = 'ses' | 'console';
 export type RouterClassifierKind = 'heuristic' | 'llm';
+
+/** Express "trust proxy" value: off, a hop count, or a subnet list. */
+export type TrustProxySetting = false | number | string;
+
+/** One fixed-window limiter: at most `limit` requests per `windowMs` per client IP. */
+export type RateLimit = Readonly<{ windowMs: number; limit: number }>;
+
+export type RateLimitConfig = Readonly<{
+  /** Every dynamic request (static assets and the health check are exempt). */
+  general: RateLimit;
+  /** Failed sign-in attempts per IP. */
+  login: RateLimit;
+  /** Interview access requests per IP (each one emails the approver). */
+  interviewRequest: RateLimit;
+  /** Interview chat messages per IP (each one may call the model). */
+  interviewMessage: RateLimit;
+}>;
+
+const MINUTE = 60_000;
+
+export const DEFAULT_RATE_LIMITS: RateLimitConfig = Object.freeze({
+  general: { windowMs: 15 * MINUTE, limit: 600 },
+  login: { windowMs: 15 * MINUTE, limit: 10 },
+  interviewRequest: { windowMs: 60 * MINUTE, limit: 3 },
+  interviewMessage: { windowMs: 5 * MINUTE, limit: 12 },
+});
 
 /**
  * Configuration for the "Interview my AI self" feature. Every limit is tunable
@@ -37,7 +52,7 @@ export type InterviewConfig = Readonly<{
   enabled: boolean;
   /** Absolute origin used to build links inside emails (no trailing slash). */
   appBaseUrl: string;
-  /** Inbox that receives access-approval requests (Nathan). */
+  /** Inbox that receives access-approval requests (the site owner). */
   approverEmail: string;
 
   // ── LLM ──
@@ -46,6 +61,8 @@ export type InterviewConfig = Readonly<{
   anthropicApiKey: string;
   llmModel: string;
   llmMaxTokens: number;
+  /** Hard wall-clock limit for one model call. */
+  llmTimeoutMs: number;
   /** Only the last N user/assistant turn-pairs are sent to the model. */
   historyTurns: number;
 
@@ -64,6 +81,8 @@ export type InterviewConfig = Readonly<{
   sessionTtlHours: number;
   approvalTtlHours: number;
   maxInputChars: number;
+  /** Model calls allowed in flight at once, across all sessions. */
+  maxConcurrentCalls: number;
   dailyRequestCap: number;
   dailySessionCap: number;
   dailyTokenCap: number;
@@ -80,56 +99,110 @@ export type AppConfig = Readonly<{
   port: number;
   databasePath: string;
   sessionSecret: string;
-  trustProxy: boolean;
+  trustProxy: TrustProxySetting;
   viewsDir: string;
   publicDir: string;
+  /** Directory of committed eval-run JSON files that /lab publishes. */
+  evalRunsDir: string;
   /** Absolute origin of the site (no trailing slash) — SEO + email links. */
   appBaseUrl: string;
+  rateLimits: RateLimitConfig;
   lab: Readonly<{ enabled: boolean }>;
   interview: InterviewConfig;
 }>;
 
+function bool(value: string | undefined, fallback: boolean): boolean {
+  if (value === undefined || value.trim() === '') return fallback;
+  return ['1', 'true', 'yes', 'on'].includes(value.trim().toLowerCase());
+}
+
 /**
- * Loads, validates and freezes the application configuration. Fails fast with a
- * descriptive error when a production deployment is misconfigured, so insecure
- * defaults can never reach a public host.
+ * Parses an integer setting. A value that is present but malformed or below
+ * `min` is a deployment mistake, so it fails fast instead of silently falling
+ * back — a typo in a cost cap must never quietly become "no cap".
  */
-function loadConfig(): AppConfig {
-  const nodeEnv = (process.env.NODE_ENV ?? 'development') as AppConfig['nodeEnv'];
+function int(name: string, value: string | undefined, fallback: number, min: number): number {
+  if (value === undefined || value.trim() === '') return fallback;
+  const n = Number(value.trim());
+  if (!Number.isInteger(n) || n < min) {
+    throw new Error(`${name} must be an integer >= ${min}, got: "${value}"`);
+  }
+  return n;
+}
+
+/**
+ * `TRUST_PROXY` → Express "trust proxy". `true` means exactly one proxy hop
+ * (the reverse proxy in front of the app), a number means that many hops, and
+ * anything else (e.g. "loopback, 172.16.0.0/12") is passed through as an
+ * Express subnet list. There is deliberately no "trust everything" mode: that
+ * would let any client spoof its IP and walk around the per-IP rate limits.
+ */
+function parseTrustProxy(value: string | undefined): TrustProxySetting {
+  const raw = (value ?? '').trim();
+  if (raw === '') return false;
+  if (/^\d+$/.test(raw)) return Number(raw) === 0 ? false : Number(raw);
+  const lower = raw.toLowerCase();
+  if (['true', 'yes', 'on'].includes(lower)) return 1;
+  if (['false', 'no', 'off'].includes(lower)) return false;
+  return raw;
+}
+
+/** Validates `APP_BASE_URL` and normalises it to a bare origin (no path, no slash). */
+function parseBaseUrl(raw: string | undefined, port: number, isProduction: boolean): string {
+  const value = (raw ?? '').trim();
+  if (value === '') {
+    if (isProduction) {
+      throw new Error('APP_BASE_URL must be set in production (e.g. https://example.com).');
+    }
+    return `http://localhost:${port}`;
+  }
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new Error(`APP_BASE_URL is not a valid URL: "${value}"`);
+  }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') {
+    throw new Error(`APP_BASE_URL must be an http(s) URL, got: "${value}"`);
+  }
+  if (isProduction && url.protocol !== 'https:') {
+    throw new Error(`APP_BASE_URL must use https in production, got: "${value}"`);
+  }
+  return url.origin;
+}
+
+/**
+ * Loads, validates and freezes the application configuration from an
+ * environment record. Pure: it reads nothing but its argument, so tests can
+ * build any configuration they like. Fails fast with a descriptive error when a
+ * production deployment is misconfigured, so insecure defaults can never reach
+ * a public host.
+ */
+export function loadConfig(env: Env): AppConfig {
+  const nodeEnv = env.NODE_ENV ?? 'development';
+  if (nodeEnv !== 'development' && nodeEnv !== 'production' && nodeEnv !== 'test') {
+    throw new Error(`NODE_ENV must be development, production or test, got: "${nodeEnv}"`);
+  }
   const isProduction = nodeEnv === 'production';
 
-  const port = Number.parseInt(process.env.PORT ?? '3000', 10);
-  if (!Number.isFinite(port) || port <= 0 || port > 65535) {
-    throw new Error(`Invalid PORT value: "${process.env.PORT}"`);
-  }
+  const port = int('PORT', env.PORT, 3000, 1);
+  if (port > 65535) throw new Error(`PORT must be <= 65535, got: "${env.PORT}"`);
 
-  const databasePath = process.env.DATABASE_PATH
-    ? path.resolve(process.env.DATABASE_PATH)
+  const databasePath = env.DATABASE_PATH
+    ? path.resolve(env.DATABASE_PATH)
     : path.join(APP_ROOT, 'data', 'portfolio.db');
 
-  const sessionSecret = process.env.SESSION_SECRET ?? '';
-  if (isProduction) {
-    if (!sessionSecret || sessionSecret.length < 32 || sessionSecret.includes('change-me')) {
-      throw new Error(
-        'SESSION_SECRET must be set to a strong (>= 32 char) random value in production. ' +
-          "Generate one with: node -e \"console.log(require('crypto').randomBytes(48).toString('base64url'))\"",
-      );
-    }
+  const sessionSecret = env.SESSION_SECRET ?? '';
+  if (isProduction && (sessionSecret.length < 32 || sessionSecret.includes('change-me'))) {
+    throw new Error(
+      'SESSION_SECRET must be set to a strong (>= 32 char) random value in production. ' +
+        "Generate one with: node -e \"console.log(require('crypto').randomBytes(48).toString('base64url'))\"",
+    );
   }
 
   // SEO (canonical/sitemap/OG) and interview emails both build absolute links
   // from this origin, so production must declare it explicitly and use HTTPS.
-  const appBaseUrl = (process.env.APP_BASE_URL ?? `http://localhost:${port}`).replace(/\/+$/, '');
-  if (isProduction) {
-    if (!process.env.APP_BASE_URL) {
-      throw new Error('APP_BASE_URL must be set in production (e.g. https://nathanburr.dev).');
-    }
-    if (!appBaseUrl.startsWith('https://')) {
-      throw new Error(`APP_BASE_URL must use https in production, got: "${appBaseUrl}"`);
-    }
-  }
-
-  const interview = loadInterviewConfig(isProduction, appBaseUrl);
+  const appBaseUrl = parseBaseUrl(env.APP_BASE_URL, port, isProduction);
 
   return Object.freeze({
     nodeEnv,
@@ -137,12 +210,14 @@ function loadConfig(): AppConfig {
     port,
     databasePath,
     sessionSecret: sessionSecret || 'insecure-development-secret-do-not-use-in-production',
-    trustProxy: bool(process.env.TRUST_PROXY, false),
+    trustProxy: parseTrustProxy(env.TRUST_PROXY),
     viewsDir: path.join(APP_ROOT, 'views'),
     publicDir: path.join(APP_ROOT, 'public'),
+    evalRunsDir: path.join(APP_ROOT, 'eval-runs'),
     appBaseUrl,
-    lab: Object.freeze({ enabled: bool(process.env.LAB_ENABLED, true) }),
-    interview,
+    rateLimits: DEFAULT_RATE_LIMITS,
+    lab: Object.freeze({ enabled: bool(env.LAB_ENABLED, true) }),
+    interview: loadInterviewConfig(env, isProduction, appBaseUrl),
   });
 }
 
@@ -150,37 +225,38 @@ function loadConfig(): AppConfig {
  * Builds the interview feature configuration. Defaults are deliberately
  * conservative so a fresh deploy is cheap and safe; tighten or loosen via env.
  *
- * Provider selection: explicit `LLM_PROVIDER` wins; otherwise we use the real
- * Anthropic provider when a key is present and fall back to the no-cost stub
- * (so the whole flow runs locally without an API key or any spend).
+ * Provider selection: explicit `LLM_PROVIDER` wins; otherwise the real
+ * Anthropic provider is used when a key is present, falling back to the no-cost
+ * stub (so the whole flow runs locally without an API key or any spend).
  */
-function loadInterviewConfig(isProduction: boolean, appBaseUrl: string): InterviewConfig {
-  const enabled = bool(process.env.INTERVIEW_ENABLED, true);
-  const anthropicApiKey = (process.env.ANTHROPIC_API_KEY ?? '').trim();
+function loadInterviewConfig(env: Env, isProduction: boolean, appBaseUrl: string): InterviewConfig {
+  const enabled = bool(env.INTERVIEW_ENABLED, true);
+  const anthropicApiKey = (env.ANTHROPIC_API_KEY ?? '').trim();
 
-  const explicitProvider = (process.env.LLM_PROVIDER ?? '').trim().toLowerCase();
+  const explicitProvider = (env.LLM_PROVIDER ?? '').trim().toLowerCase();
+  if (explicitProvider !== '' && explicitProvider !== 'anthropic' && explicitProvider !== 'stub') {
+    throw new Error(`LLM_PROVIDER must be "anthropic" or "stub", got: "${env.LLM_PROVIDER}"`);
+  }
   const llmProvider: LlmProviderKind =
-    explicitProvider === 'anthropic' || explicitProvider === 'stub'
-      ? (explicitProvider as LlmProviderKind)
-      : anthropicApiKey
-        ? 'anthropic'
-        : 'stub';
+    explicitProvider !== '' ? explicitProvider : anthropicApiKey ? 'anthropic' : 'stub';
 
-  // Fail fast in production if the live provider is selected without a key — but
-  // never echo the key (or its absence beyond a boolean) in the error.
-  if (isProduction && enabled && llmProvider === 'anthropic' && !anthropicApiKey) {
+  // Fail fast if the live provider is selected without a key — but never echo
+  // the key (or anything about it beyond its absence) in the error.
+  if (enabled && llmProvider === 'anthropic' && !anthropicApiKey) {
     throw new Error(
       'Interview feature is enabled with LLM_PROVIDER=anthropic but ANTHROPIC_API_KEY is not set. ' +
-        'Provide the key via the environment (e.g. injected from AWS SSM/Secrets Manager), ' +
-        'or set LLM_PROVIDER=stub / INTERVIEW_ENABLED=false.',
+        'Provide the key via the environment, or set LLM_PROVIDER=stub / INTERVIEW_ENABLED=false.',
     );
   }
 
-  const emailTransportRaw = (process.env.EMAIL_TRANSPORT ?? '').trim().toLowerCase();
+  const emailTransportRaw = (env.EMAIL_TRANSPORT ?? '').trim().toLowerCase();
+  if (emailTransportRaw !== '' && emailTransportRaw !== 'ses' && emailTransportRaw !== 'console') {
+    throw new Error(`EMAIL_TRANSPORT must be "ses" or "console", got: "${env.EMAIL_TRANSPORT}"`);
+  }
   const emailTransport: EmailTransportKind = emailTransportRaw === 'ses' ? 'ses' : 'console';
 
-  const approverEmail = (process.env.INTERVIEW_APPROVER_EMAIL ?? '').trim();
-  const fromEmail = (process.env.SES_FROM_EMAIL ?? approverEmail).trim();
+  const approverEmail = (env.INTERVIEW_APPROVER_EMAIL ?? '').trim();
+  const fromEmail = (env.SES_FROM_EMAIL ?? approverEmail).trim();
 
   if (isProduction && enabled && emailTransport === 'ses' && (!fromEmail || !approverEmail)) {
     throw new Error(
@@ -188,10 +264,8 @@ function loadInterviewConfig(isProduction: boolean, appBaseUrl: string): Intervi
     );
   }
 
-  const routerEnabled = bool(process.env.LLM_ROUTER, false);
-  const routerClassifierRaw = (process.env.LLM_ROUTER_CLASSIFIER ?? 'heuristic')
-    .trim()
-    .toLowerCase();
+  const routerEnabled = bool(env.LLM_ROUTER, false);
+  const routerClassifierRaw = (env.LLM_ROUTER_CLASSIFIER ?? 'heuristic').trim().toLowerCase();
   const routerClassifier: RouterClassifierKind =
     routerClassifierRaw === 'llm' ? 'llm' : 'heuristic';
   if (routerClassifier === 'llm' && (!routerEnabled || llmProvider !== 'anthropic')) {
@@ -207,24 +281,24 @@ function loadInterviewConfig(isProduction: boolean, appBaseUrl: string): Intervi
     approverEmail,
     llmProvider,
     anthropicApiKey,
-    llmModel: (process.env.LLM_MODEL ?? 'claude-haiku-4-5').trim(),
-    llmMaxTokens: int(process.env.LLM_MAX_TOKENS, 400),
-    historyTurns: int(process.env.INTERVIEW_HISTORY_TURNS, 8),
-    guardrailsEnabled: bool(process.env.GUARDRAILS_ENABLED, true),
+    llmModel: (env.LLM_MODEL ?? 'claude-haiku-4-5').trim(),
+    llmMaxTokens: int('LLM_MAX_TOKENS', env.LLM_MAX_TOKENS, 400, 1),
+    llmTimeoutMs: int('LLM_TIMEOUT_MS', env.LLM_TIMEOUT_MS, 30_000, 1000),
+    historyTurns: int('INTERVIEW_HISTORY_TURNS', env.INTERVIEW_HISTORY_TURNS, 8, 0),
+    guardrailsEnabled: bool(env.GUARDRAILS_ENABLED, true),
     routerEnabled,
-    llmModelStandard: (process.env.LLM_MODEL_STANDARD ?? 'claude-sonnet-4-6').trim(),
+    llmModelStandard: (env.LLM_MODEL_STANDARD ?? 'claude-sonnet-4-6').trim(),
     routerClassifier,
-    maxTurns: int(process.env.INTERVIEW_MAX_TURNS, 12),
-    sessionTtlHours: int(process.env.INTERVIEW_SESSION_TTL_HOURS, 48),
-    approvalTtlHours: int(process.env.INTERVIEW_APPROVAL_TTL_HOURS, 168),
-    maxInputChars: int(process.env.INTERVIEW_MAX_INPUT_CHARS, 1500),
-    dailyRequestCap: int(process.env.INTERVIEW_DAILY_REQUEST_CAP, 50),
-    dailySessionCap: int(process.env.INTERVIEW_DAILY_SESSION_CAP, 10),
-    dailyTokenCap: int(process.env.INTERVIEW_DAILY_TOKEN_CAP, 150_000),
+    maxTurns: int('INTERVIEW_MAX_TURNS', env.INTERVIEW_MAX_TURNS, 12, 1),
+    sessionTtlHours: int('INTERVIEW_SESSION_TTL_HOURS', env.INTERVIEW_SESSION_TTL_HOURS, 48, 1),
+    approvalTtlHours: int('INTERVIEW_APPROVAL_TTL_HOURS', env.INTERVIEW_APPROVAL_TTL_HOURS, 168, 1),
+    maxInputChars: int('INTERVIEW_MAX_INPUT_CHARS', env.INTERVIEW_MAX_INPUT_CHARS, 1500, 1),
+    maxConcurrentCalls: int('INTERVIEW_MAX_CONCURRENT', env.INTERVIEW_MAX_CONCURRENT, 4, 1),
+    dailyRequestCap: int('INTERVIEW_DAILY_REQUEST_CAP', env.INTERVIEW_DAILY_REQUEST_CAP, 50, 0),
+    dailySessionCap: int('INTERVIEW_DAILY_SESSION_CAP', env.INTERVIEW_DAILY_SESSION_CAP, 10, 0),
+    dailyTokenCap: int('INTERVIEW_DAILY_TOKEN_CAP', env.INTERVIEW_DAILY_TOKEN_CAP, 150_000, 0),
     emailTransport,
-    sesRegion: (process.env.SES_REGION ?? process.env.AWS_REGION ?? 'us-east-1').trim(),
+    sesRegion: (env.SES_REGION ?? env.AWS_REGION ?? 'us-east-1').trim(),
     fromEmail,
   });
 }
-
-export const config: AppConfig = loadConfig();

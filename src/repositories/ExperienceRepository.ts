@@ -68,6 +68,15 @@ export class ExperienceRepository {
     return info.changes > 0;
   }
 
+  /** Replaces the whole timeline in one transaction (used by `load:resume`). */
+  replaceAll(inputs: ExperienceInput[]): void {
+    const replace = this.db.transaction(() => {
+      this.db.prepare('DELETE FROM experiences').run();
+      for (const input of inputs) this.create(input);
+    });
+    replace();
+  }
+
   private toParams(input: ExperienceInput): Record<string, string | number | null> {
     return {
       kind: input.kind,

@@ -55,7 +55,7 @@
                 <td>
                   <% if (s.status === 'active') { %>
                     <form method="post" action="/admin/interviews/sessions/<%= s.id %>/revoke" data-confirm="Revoke this interview session?">
-                      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                      <input type="hidden" name="_csrf" value="<%= csrfToken() %>" />
                       <button type="submit" class="btn btn--ghost btn--sm">Revoke</button>
                     </form>
                   <% } %>

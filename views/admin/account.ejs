@@ -9,7 +9,7 @@
   <% if (errors._) { %><div class="form-error form-error--banner"><%= errors._ %></div><% } %>
 
   <form method="post" action="/admin/account/password" class="form form--card" novalidate>
-    <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+    <input type="hidden" name="_csrf" value="<%= csrfToken() %>" />
     <h2 class="form__section-title">Change password</h2>
 
     <div class="field">

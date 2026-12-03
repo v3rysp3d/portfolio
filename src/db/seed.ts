@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { config } from '../config/env';
+import { config } from '../config';
 import { Database } from './Database';
 import { ProjectRepository } from '../repositories/ProjectRepository';
 import { ProfileRepository } from '../repositories/ProfileRepository';
@@ -7,6 +7,7 @@ import { ExperienceRepository } from '../repositories/ExperienceRepository';
 import { SkillRepository } from '../repositories/SkillRepository';
 import { UserRepository } from '../repositories/UserRepository';
 import { AuthService } from '../services/AuthService';
+import { LoginThrottle } from '../services/LoginThrottle';
 import type { ProjectInput } from '../models/Project';
 import type { SkillInput } from '../models/Skill';
 import { RESUME_PROFILE, RESUME_TIMELINE } from './resumeData';
@@ -25,7 +26,7 @@ async function seed(): Promise<void> {
   const experiences = new ExperienceRepository(conn);
   const skills = new SkillRepository(conn);
   const users = new UserRepository(conn);
-  const auth = new AuthService(users);
+  const auth = new AuthService(users, new LoginThrottle());
 
   await seedAdmin(auth);
   seedProfile(profiles);

@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { config } from '../config/env';
 
 /**
  * Form/validation schemas. These accept raw HTML-form values (everything arrives
@@ -141,17 +140,16 @@ export const accessRequestSchema = z.object({
   website: optionalText(200), // honeypot
 });
 
-/** A single chat turn from an interviewer. Length is capped by config. */
-export const interviewMessageSchema = z.object({
-  message: z
-    .string()
-    .trim()
-    .min(1, 'Please type a question.')
-    .max(
-      config.interview.maxInputChars,
-      `Please keep it under ${config.interview.maxInputChars} characters.`,
-    ),
-});
+/** A single chat turn from an interviewer, capped at the configured length. */
+export function createInterviewMessageSchema(maxInputChars: number) {
+  return z.object({
+    message: z
+      .string()
+      .trim()
+      .min(1, 'Please type a question.')
+      .max(maxInputChars, `Please keep it under ${maxInputChars} characters.`),
+  });
+}
 
 /** Inferred input types produced by the schemas after coercion. */
 export type ProjectFormData = z.infer<typeof projectSchema>;
@@ -159,7 +157,7 @@ export type ProfileFormData = z.infer<typeof profileSchema>;
 export type ExperienceFormData = z.infer<typeof experienceSchema>;
 export type SkillFormData = z.infer<typeof skillSchema>;
 export type AccessRequestData = z.infer<typeof accessRequestSchema>;
-export type InterviewMessageData = z.infer<typeof interviewMessageSchema>;
+export type InterviewMessageData = z.infer<ReturnType<typeof createInterviewMessageSchema>>;
 
 /** Flattens a ZodError into a simple { field: message } map for form rendering. */
 export function fieldErrors(error: z.ZodError): Record<string, string> {

@@ -29,7 +29,7 @@
                 <div class="row-actions">
                   <a class="btn btn--ghost btn--sm" href="/admin/experience/<%= exp.id %>/edit">Edit</a>
                   <form class="inline-form" method="post" action="/admin/experience/<%= exp.id %>/delete" data-confirm="Delete this experience entry?">
-                    <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                    <input type="hidden" name="_csrf" value="<%= csrfToken() %>" />
                     <button class="btn btn--danger btn--sm" type="submit">Delete</button>
                   </form>
                 </div>

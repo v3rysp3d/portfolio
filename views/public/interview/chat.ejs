@@ -73,7 +73,7 @@
   </div>
 
   <form class="chat__composer" method="post" action="/interview/message" data-interview-form>
-    <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+    <input type="hidden" name="_csrf" value="<%= csrfToken() %>" />
     <textarea
       class="input textarea chat__input"
       name="message"
@@ -123,7 +123,7 @@
         <span class="pill">Per-session question cap</span>
         <span class="pill">Global daily cost ceiling</span>
         <span class="pill">Rate limiting</span>
-        <span class="pill">Expiring single-use links</span>
+        <span class="pill">Expiring private links</span>
         <span class="pill">Persona built from real data</span>
         <span class="pill">Resists prompt-injection</span>
         <span class="pill">Secrets stay server-side</span>

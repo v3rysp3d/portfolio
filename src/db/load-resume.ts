@@ -1,4 +1,4 @@
-import { config } from '../config/env';
+import { config } from '../config';
 import { Database } from './Database';
 import { ProfileRepository } from '../repositories/ProfileRepository';
 import { ExperienceRepository } from '../repositories/ExperienceRepository';
@@ -14,19 +14,14 @@ import { RESUME_PROFILE, RESUME_TIMELINE } from './resumeData';
  */
 function loadResume(): void {
   const database = new Database(config.databasePath);
-  const conn = database.connection;
 
-  const profiles = new ProfileRepository(conn);
-  const experiences = new ExperienceRepository(conn);
+  const profiles = new ProfileRepository(database.connection);
+  const experiences = new ExperienceRepository(database.connection);
 
   profiles.upsert(RESUME_PROFILE);
   console.log('[load-resume] Profile updated.');
 
-  const replaceTimeline = conn.transaction(() => {
-    conn.prepare('DELETE FROM experiences').run();
-    for (const entry of RESUME_TIMELINE) experiences.create(entry);
-  });
-  replaceTimeline();
+  experiences.replaceAll(RESUME_TIMELINE);
   console.log(`[load-resume] Replaced timeline with ${RESUME_TIMELINE.length} entries.`);
 
   database.close();

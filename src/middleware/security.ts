@@ -1,12 +1,14 @@
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
-import type { RequestHandler } from 'express';
+import type { NextFunction, Request, RequestHandler, Response } from 'express';
+import type { RateLimit, RateLimitConfig } from '../config/env';
 
 /**
  * Security response headers via Helmet, including a strict Content-Security
  * Policy. Everything is same-origin: scripts, styles, and fonts are all
  * self-hosted (fonts vendored under public/fonts), so no third-party origin
- * appears anywhere in the policy.
+ * appears anywhere in the policy — and with no `'unsafe-inline'`, injected
+ * markup cannot run script even if an escaping bug slipped through.
  */
 export function securityHeaders(isProduction: boolean): RequestHandler {
   const directives: Record<string, string[] | null> = {
@@ -15,59 +17,104 @@ export function securityHeaders(isProduction: boolean): RequestHandler {
     scriptSrc: ["'self'"],
     styleSrc: ["'self'"],
     fontSrc: ["'self'"],
+    // Project images may be hosted elsewhere (admin-supplied https URLs).
     imgSrc: ["'self'", 'data:', 'https:'],
     connectSrc: ["'self'"],
     objectSrc: ["'none'"],
-    frameAncestors: ["'self'"],
+    frameAncestors: ["'none'"],
     formAction: ["'self'"],
+    // Enable in production; explicitly remove the Helmet default in development
+    // so local http://localhost assets are never force-upgraded to https.
+    upgradeInsecureRequests: isProduction ? [] : null,
   };
-  // Enable in production; explicitly remove the Helmet default in development so
-  // local http://localhost assets are never force-upgraded to https.
-  directives.upgradeInsecureRequests = isProduction ? [] : null;
 
-  return helmet({
+  const helmetMiddleware = helmet({
     contentSecurityPolicy: { useDefaults: true, directives },
-    // HSTS only matters over HTTPS; enable in production (assumed behind TLS).
+    // HSTS only matters over HTTPS; production is assumed to sit behind TLS.
     hsts: isProduction ? { maxAge: 15_552_000, includeSubDomains: true } : false,
+    frameguard: { action: 'deny' },
     crossOriginEmbedderPolicy: false,
     referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
   });
+
+  return (req: Request, res: Response, next: NextFunction): void => {
+    // The site uses none of these browser features; deny them outright.
+    res.setHeader(
+      'Permissions-Policy',
+      'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+    );
+    helmetMiddleware(req, res, next);
+  };
 }
 
-/** Generous global limiter — a basic brute-force / DoS speed bump. */
-export const generalRateLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 600,
-  standardHeaders: 'draft-7',
-  legacyHeaders: false,
-  message: 'Too many requests. Please slow down and try again shortly.',
-});
+/**
+ * Marks a response as private and uncacheable. Used for everything behind a
+ * login or a capability link (admin, interview review/chat), so neither a
+ * shared proxy nor the back button can replay it.
+ */
+export function noStore(_req: Request, res: Response, next: NextFunction): void {
+  res.setHeader('Cache-Control', 'no-store');
+  next();
+}
 
-/** Strict limiter for the login endpoint to throttle credential stuffing. */
-export const loginRateLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 10,
-  standardHeaders: 'draft-7',
-  legacyHeaders: false,
-  message: 'Too many login attempts. Please try again in a few minutes.',
-});
+/**
+ * Keeps capability URLs (approval and magic links carry their token in the
+ * path) out of the Referer header and out of search indexes.
+ */
+export function privatePage(_req: Request, res: Response, next: NextFunction): void {
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  next();
+}
 
-/** Throttles interview access requests (per IP) — a speed bump on top of the
- *  manual-approval gate and the global daily request cap. */
-export const interviewRequestRateLimiter = rateLimit({
-  windowMs: 60 * 60 * 1000,
-  limit: 3,
-  standardHeaders: 'draft-7',
-  legacyHeaders: false,
-  message: 'Too many requests. Please try again later.',
-});
+export interface RateLimiters {
+  general: RequestHandler;
+  login: RequestHandler;
+  interviewRequest: RequestHandler;
+  interviewMessage: RequestHandler;
+}
 
-/** Throttles interview chat messages (per IP). The per-session turn cap and the
- *  global daily token cap are the real cost backstops; this stops abusive bursts. */
-export const interviewMessageRateLimiter = rateLimit({
-  windowMs: 5 * 60 * 1000,
-  limit: 12,
-  standardHeaders: 'draft-7',
-  legacyHeaders: false,
-  message: 'You are sending messages too quickly. Please slow down.',
-});
+/**
+ * Per-IP rate limiters, built per app instance (so tests never share counters)
+ * from the limits in config. They are speed bumps: the real cost backstops for
+ * the interview are the approval gate and the daily caps in the database.
+ */
+export function createRateLimiters(limits: RateLimitConfig): RateLimiters {
+  const limiter = (
+    { windowMs, limit }: RateLimit,
+    message: string,
+    extra: { skipSuccessfulRequests?: boolean } = {},
+  ): RequestHandler =>
+    rateLimit({
+      windowMs,
+      limit,
+      standardHeaders: 'draft-7',
+      legacyHeaders: false,
+      handler: (req, res) => {
+        // The chat client posts with fetch and expects JSON back.
+        if ((req.get('accept') ?? '').includes('application/json')) {
+          res.status(429).json({ ok: false, reason: 'rate_limited', error: message });
+          return;
+        }
+        res.status(429).type('text/plain').send(message);
+      },
+      ...extra,
+    });
+
+  return {
+    general: limiter(limits.general, 'Too many requests. Please slow down and try again shortly.'),
+    // Only failed attempts count, so a legitimate sign-in never eats the budget.
+    login: limiter(limits.login, 'Too many login attempts. Please try again in a few minutes.', {
+      skipSuccessfulRequests: true,
+    }),
+    interviewRequest: limiter(
+      limits.interviewRequest,
+      'Too many access requests. Please try again later.',
+    ),
+    interviewMessage: limiter(
+      limits.interviewMessage,
+      'You are sending messages too quickly. Please slow down.',
+    ),
+  };
+}

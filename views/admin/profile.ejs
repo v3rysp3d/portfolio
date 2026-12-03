@@ -9,7 +9,7 @@
   <% if (errors._) { %><div class="form-error form-error--banner"><%= errors._ %></div><% } %>
 
   <form method="post" action="/admin/profile" class="form form--card" novalidate>
-    <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+    <input type="hidden" name="_csrf" value="<%= csrfToken() %>" />
 
     <div class="field-row">
       <div class="field">

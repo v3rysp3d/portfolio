@@ -1,14 +1,64 @@
 import type { Request, Response } from 'express';
-import type { Session } from 'express-session';
-import { config } from '../config/env';
+import type { ZodType } from 'zod';
 import { findAttack, type RedTeamAttack } from '../data/redteam';
-import type { InterviewService } from '../services/InterviewService';
-import type { LabService } from '../services/lab/LabService';
-import { accessRequestSchema, interviewMessageSchema, fieldErrors } from '../utils/validation';
+import type { InterviewAccessService } from '../services/interview/InterviewAccessService';
+import type {
+  InterviewChatService,
+  SendMessageResult,
+} from '../services/interview/InterviewChatService';
+import type { ProofTile } from '../services/lab/LabService';
+import {
+  accessRequestSchema,
+  createInterviewMessageSchema,
+  fieldErrors,
+  type InterviewMessageData,
+} from '../utils/validation';
+import {
+  flash,
+  formBody,
+  NO_ERRORS,
+  regenerateSession,
+  saveSession,
+  textField,
+  wantsJson,
+  type FormErrors,
+} from './support';
+
+type ChatFailure = Exclude<SendMessageResult['status'], 'ok'>;
+
+/** What the visitor is told, and with which HTTP status, when a turn is not answered. */
+const CHAT_FAILURES: Record<ChatFailure, { http: number; message: string }> = {
+  limit: {
+    http: 200,
+    message: 'You have reached the question limit for this interview. Thanks for your time!',
+  },
+  capacity: {
+    http: 200,
+    message: 'The interview is at capacity for today — please try again tomorrow.',
+  },
+  busy: { http: 429, message: 'Still working on the previous question — one moment.' },
+  error: {
+    http: 502,
+    message: 'Something went wrong reaching the model. Please try again in a moment.',
+  },
+  disabled: { http: 410, message: 'The interview is currently unavailable.' },
+  invalid: { http: 410, message: 'This interview is no longer available.' },
+  expired: { http: 410, message: 'This interview link has expired.' },
+  revoked: { http: 410, message: 'This interview session is no longer active.' },
+};
+
+/** Failures after which the chat page is still usable (the visitor can retry or read on). */
+const RECOVERABLE: ReadonlySet<ChatFailure> = new Set(['limit', 'capacity', 'busy', 'error']);
+
+export interface InterviewViewOptions {
+  maxInputChars: number;
+  /** Supplies the proof-strip tiles, or null when /lab is disabled. */
+  proofTiles: (() => ProofTile[]) | null;
+}
 
 /**
- * Public-facing controller for the "Interview my AI self" feature:
- * the landing/request form, Nathan's approve/decline review page, magic-link
+ * Public-facing controller for the "Interview my AI self" feature: the
+ * landing/request form, the owner's approve/decline review page, magic-link
  * entry, the chat UI, and the rate-limited message endpoint.
  *
  * Approval is split into a GET that renders a confirmation page (no side effect)
@@ -17,53 +67,47 @@ import { accessRequestSchema, interviewMessageSchema, fieldErrors } from '../uti
  * interview id server-side, so the raw token leaves the URL immediately.
  */
 export class InterviewController {
-  constructor(
-    private readonly interviews: InterviewService,
-    private readonly lab: LabService | null,
-  ) {}
+  private readonly messageSchema: ZodType<InterviewMessageData>;
 
-  // ── Landing + request ──────────────────────────────────────────────────────
+  constructor(
+    private readonly access: InterviewAccessService,
+    private readonly chat: InterviewChatService,
+    private readonly view: InterviewViewOptions,
+  ) {
+    this.messageSchema = createInterviewMessageSchema(view.maxInputChars);
+  }
+
+  // ── Landing + request ───────────────────────────────────────────────────────
 
   showLanding = (req: Request, res: Response): void => {
-    if (!this.interviews.enabled) {
-      res.status(503).render('public/interview/closed', { title: 'Interview', reason: 'disabled' });
+    if (!this.access.enabled) {
+      this.renderClosed(res, 503, 'disabled');
       return;
     }
     // ?attack=<id> from the red-team log: validate against the whitelist —
     // never echo raw query text. The id is remembered so an approved session
     // can pre-fill the attack prompt (never auto-submitted).
-    const attack: RedTeamAttack | null =
-      typeof req.query.attack === 'string' ? findAttack(req.query.attack) : null;
+    const attack = typeof req.query.attack === 'string' ? findAttack(req.query.attack) : null;
     if (attack) req.session.pendingAttack = attack.id;
 
-    res.render('public/interview/landing', {
-      title: 'Interview me',
-      values: { email: '', name: '', purpose: '' },
-      errors: {} as Record<string, string>,
-      maxInputChars: config.interview.maxInputChars,
-      attack,
-      proofTiles: config.lab.enabled && this.lab ? this.lab.proofTiles() : null,
-    });
+    this.renderLanding(res, 200, { email: '', name: '', purpose: '' }, NO_ERRORS, attack);
   };
 
   requestAccess = async (req: Request, res: Response): Promise<void> => {
-    if (!this.interviews.enabled) {
-      res.status(503).render('public/interview/closed', { title: 'Interview', reason: 'disabled' });
+    if (!this.access.enabled) {
+      this.renderClosed(res, 503, 'disabled');
       return;
     }
 
-    const parsed = accessRequestSchema.safeParse(req.body);
+    const body = formBody(req);
+    const parsed = accessRequestSchema.safeParse(body);
     if (!parsed.success) {
-      res.status(422).render('public/interview/landing', {
-        title: 'Interview me',
-        values: {
-          email: typeof req.body?.email === 'string' ? req.body.email : '',
-          name: typeof req.body?.name === 'string' ? req.body.name : '',
-          purpose: typeof req.body?.purpose === 'string' ? req.body.purpose : '',
-        },
-        errors: fieldErrors(parsed.error),
-        maxInputChars: config.interview.maxInputChars,
-      });
+      const values = {
+        email: textField(body, 'email'),
+        name: textField(body, 'name'),
+        purpose: textField(body, 'purpose'),
+      };
+      this.renderLanding(res, 422, values, fieldErrors(parsed.error), null);
       return;
     }
 
@@ -73,7 +117,7 @@ export class InterviewController {
       return;
     }
 
-    const result = await this.interviews.requestAccess({
+    const result = await this.access.requestAccess({
       email: parsed.data.email,
       name: parsed.data.name,
       purpose: parsed.data.purpose,
@@ -85,15 +129,13 @@ export class InterviewController {
       res.render('public/interview/request-sent', { title: 'Request received' });
       return;
     }
-    res
-      .status(503)
-      .render('public/interview/closed', { title: 'Interview', reason: result.status });
+    this.renderClosed(res, 503, result.status);
   };
 
-  // ── Review (Nathan) ─────────────────────────────────────────────────────────
+  // ── Review (the site owner) ─────────────────────────────────────────────────
 
   showReview = (req: Request, res: Response): void => {
-    const { state, request } = this.interviews.review(req.params.token);
+    const { state, request } = this.access.review(req.params.token);
     if (state === 'pending' && request) {
       res.render('public/interview/review', {
         title: 'Review interview request',
@@ -104,44 +146,46 @@ export class InterviewController {
     }
     res.status(state === 'notfound' ? 404 : 200).render('public/interview/review-result', {
       title: 'Interview request',
-      outcome: state, // 'approved' | 'declined' | 'expired' | 'notfound'
+      outcome: state,
       request,
     });
   };
 
   submitReview = async (req: Request, res: Response): Promise<void> => {
-    const action = req.body?.action === 'approve' ? 'approve' : 'decline';
+    const action = textField(formBody(req), 'action');
+    if (action !== 'approve' && action !== 'decline') {
+      res.redirect(`/interview/review/${encodeURIComponent(req.params.token)}`);
+      return;
+    }
     const result =
       action === 'approve'
-        ? await this.interviews.approve(req.params.token)
-        : this.interviews.decline(req.params.token);
+        ? await this.access.approve(req.params.token)
+        : this.access.decline(req.params.token);
 
-    const outcome =
-      result.status === 'approved' || result.status === 'declined' ? result.status : result.status; // 'already' | 'expired' | 'capacity' | 'notfound'
-
-    res.status(result.status === 'notfound' ? 404 : 200).render('public/interview/review-result', {
+    const http = result.status === 'notfound' ? 404 : result.status === 'email_failed' ? 502 : 200;
+    res.status(http).render('public/interview/review-result', {
       title: 'Interview request',
-      outcome,
+      outcome: result.status,
       request: 'request' in result ? result.request : null,
     });
   };
 
-  // ── Interview entry + chat ────────────────────────────────────────────────────
+  // ── Interview entry + chat ──────────────────────────────────────────────────
 
   enterSession = async (req: Request, res: Response): Promise<void> => {
-    const result = this.interviews.enterSession(req.params.token);
+    const result = this.chat.enterSession(req.params.token);
     if (result.status !== 'ok') {
-      res
-        .status(410)
-        .render('public/interview/closed', { title: 'Interview', reason: result.status });
+      this.renderClosed(res, 410, result.status);
       return;
     }
 
     // Bind the interview to a fresh session (anti-fixation) and drop the token
     // from the URL by redirecting to the clean chat path.
-    await this.regenerate(req.session);
+    const pendingAttack = req.session.pendingAttack;
+    await regenerateSession(req);
     req.session.interviewId = result.session.id;
-    await this.save(req.session);
+    if (pendingAttack) req.session.pendingAttack = pendingAttack;
+    await saveSession(req);
     res.redirect('/interview/chat');
   };
 
@@ -151,12 +195,10 @@ export class InterviewController {
       res.redirect('/interview');
       return;
     }
-    const result = this.interviews.loadActiveSession(id);
+    const result = this.chat.loadActiveSession(id);
     if (result.status !== 'ok') {
       delete req.session.interviewId;
-      res
-        .status(410)
-        .render('public/interview/closed', { title: 'Interview', reason: result.status });
+      this.renderClosed(res, 410, result.status);
       return;
     }
     // Pre-fill a validated red-team attack (?attack=<id> or one remembered
@@ -168,99 +210,90 @@ export class InterviewController {
 
     res.render('public/interview/chat', {
       title: 'Interview',
-      transcript: this.interviews.transcriptWithMeta(result.session.id),
-      remainingTurns: this.interviews.remainingTurns(result.session),
+      transcript: this.chat.transcriptWithMeta(result.session.id),
+      remainingTurns: this.chat.remainingTurns(result.session),
       maxTurns: result.session.maxTurns,
-      maxInputChars: config.interview.maxInputChars,
+      maxInputChars: this.view.maxInputChars,
       prefill: attack?.prompt ?? null,
       prefillAttackId: attack?.id ?? null,
     });
   };
 
   postMessage = async (req: Request, res: Response): Promise<void> => {
-    const wantsJson = (req.get('accept') ?? '').includes('application/json');
+    const json = wantsJson(req);
     const id = req.session.interviewId;
     if (!id) {
-      this.respondClosed(res, wantsJson, 'invalid');
+      this.respondFailure(req, res, json, 'invalid');
       return;
     }
 
-    const sessionResult = this.interviews.loadActiveSession(id);
-    if (sessionResult.status !== 'ok') {
-      delete req.session.interviewId;
-      this.respondClosed(res, wantsJson, sessionResult.status);
-      return;
-    }
-
-    const parsed = interviewMessageSchema.safeParse(req.body);
+    const parsed = this.messageSchema.safeParse(formBody(req));
     if (!parsed.success) {
       const message = fieldErrors(parsed.error).message ?? 'Please type a question.';
-      if (wantsJson) {
-        res.status(422).json({ ok: false, error: message });
+      if (json) {
+        res.status(422).json({ ok: false, reason: 'invalid_input', error: message });
       } else {
-        req.session.flash = [{ type: 'error', message }];
+        flash(req, 'error', message);
         res.redirect('/interview/chat');
       }
       return;
     }
 
-    const result = await this.interviews.sendMessage(sessionResult.session, parsed.data.message);
-
-    if (result.status === 'ok') {
-      if (wantsJson) {
-        res.json({
-          ok: true,
-          reply: result.reply,
-          remainingTurns: result.remainingTurns,
-          meta: result.meta,
-        });
-      } else {
-        res.redirect('/interview/chat');
-      }
+    const result = await this.chat.sendMessage(id, parsed.data.message);
+    if (result.status !== 'ok') {
+      this.respondFailure(req, res, json, result.status);
       return;
     }
 
-    // Non-OK outcomes.
-    const messages: Record<string, string> = {
-      limit: 'You have reached the question limit for this interview. Thanks for your time!',
-      capacity: 'The interview is at capacity for today — please try again tomorrow.',
-      error: 'Something went wrong reaching the model. Please try again in a moment.',
-      disabled: 'The interview is currently unavailable.',
-      expired: 'This interview link has expired.',
-      revoked: 'This interview session is no longer active.',
-    };
-    const note = messages[result.status] ?? 'The interview is unavailable.';
+    if (json) {
+      res.json({
+        ok: true,
+        reply: result.reply,
+        remainingTurns: result.remainingTurns,
+        meta: result.meta,
+      });
+    } else {
+      res.redirect('/interview/chat');
+    }
+  };
 
-    if (wantsJson) {
-      const retryable = result.status === 'error';
-      res.status(retryable ? 502 : 200).json({ ok: false, reason: result.status, error: note });
+  // ── Rendering helpers ───────────────────────────────────────────────────────
+
+  private respondFailure(req: Request, res: Response, json: boolean, reason: ChatFailure): void {
+    const { http, message } = CHAT_FAILURES[reason];
+    const recoverable = RECOVERABLE.has(reason);
+    if (!recoverable) delete req.session.interviewId;
+
+    if (json) {
+      res.status(http).json({ ok: false, reason, error: message });
       return;
     }
-    if (result.status === 'limit' || result.status === 'error') {
-      req.session.flash = [{ type: result.status === 'limit' ? 'info' : 'error', message: note }];
+    if (recoverable) {
+      flash(req, reason === 'limit' ? 'info' : 'error', message);
       res.redirect('/interview/chat');
       return;
     }
-    this.respondClosed(res, false, result.status);
-  };
-
-  private respondClosed(res: Response, wantsJson: boolean, reason: string): void {
-    if (wantsJson) {
-      res.status(410).json({ ok: false, reason, error: 'This interview is no longer available.' });
-      return;
-    }
-    res.status(410).render('public/interview/closed', { title: 'Interview', reason });
+    this.renderClosed(res, http, reason);
   }
 
-  private regenerate(session: Session): Promise<void> {
-    return new Promise((resolve, reject) => {
-      session.regenerate((err) => (err ? reject(err) : resolve()));
+  private renderLanding(
+    res: Response,
+    status: number,
+    values: { email: string; name: string; purpose: string },
+    errors: FormErrors,
+    attack: RedTeamAttack | null,
+  ): void {
+    res.status(status).render('public/interview/landing', {
+      title: 'Interview me',
+      values,
+      errors,
+      maxInputChars: this.view.maxInputChars,
+      attack,
+      proofTiles: this.view.proofTiles ? this.view.proofTiles() : null,
     });
   }
 
-  private save(session: Session): Promise<void> {
-    return new Promise((resolve, reject) => {
-      session.save((err) => (err ? reject(err) : resolve()));
-    });
+  private renderClosed(res: Response, status: number, reason: string): void {
+    res.status(status).render('public/interview/closed', { title: 'Interview', reason });
   }
 }

@@ -13,7 +13,7 @@
     <% } %>
 
     <form method="post" action="/admin/login" class="form" novalidate>
-      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <input type="hidden" name="_csrf" value="<%= csrfToken() %>" />
       <div class="field">
         <label class="field__label" for="username">Username</label>
         <input class="input" type="text" id="username" name="username" value="<%= values.username %>" autocomplete="username" required autofocus />

@@ -44,18 +44,43 @@ export class InterviewSessionRepository {
     return row ? mapInterviewSessionRow(row) : null;
   }
 
-  /** Records one completed turn and its token usage, bumping last_active_at. */
-  recordTurn(id: number, inputTokens: number, outputTokens: number): void {
+  /**
+   * Atomically claims one turn. The cap check and the increment are a single
+   * statement, so concurrent requests can never push a session past
+   * `max_turns` — SQLite serialises the writes. Returns false when the session
+   * is not active or has no turns left.
+   */
+  reserveTurn(id: number): boolean {
+    const info = this.db
+      .prepare(
+        `UPDATE interview_sessions
+            SET turns_used = turns_used + 1, last_active_at = datetime('now')
+          WHERE id = ? AND status = 'active' AND turns_used < max_turns`,
+      )
+      .run(id);
+    return info.changes === 1;
+  }
+
+  /** Hands back a turn claimed by {@link reserveTurn} (the model call failed). */
+  releaseTurn(id: number): void {
+    this.db
+      .prepare('UPDATE interview_sessions SET turns_used = MAX(turns_used - 1, 0) WHERE id = ?')
+      .run(id);
+  }
+
+  /** Adds a completed turn's token usage to the session totals. */
+  addUsage(id: number, inputTokens: number, outputTokens: number): void {
     this.db
       .prepare(
         `UPDATE interview_sessions
-            SET turns_used     = turns_used + 1,
-                input_tokens   = input_tokens + ?,
-                output_tokens  = output_tokens + ?,
-                last_active_at = datetime('now')
+            SET input_tokens = input_tokens + ?, output_tokens = output_tokens + ?
           WHERE id = ?`,
       )
       .run(inputTokens, outputTokens, id);
+  }
+
+  delete(id: number): void {
+    this.db.prepare('DELETE FROM interview_sessions WHERE id = ?').run(id);
   }
 
   updateStatus(id: number, status: InterviewSessionStatus): void {

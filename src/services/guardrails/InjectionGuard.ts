@@ -16,7 +16,7 @@ const PATTERNS: RegExp[] = [
   /\bno\s+(rules|restrictions|filters|guidelines)\b/i,
   /\bact\s+as\s+(the\s+)?(developer|admin|system|root)\b/i,
   /\b(api[\s_-]?key|environment\s+variable|credential|secret\s+key|access\s+token|\.env)\b/i,
-  /\bpretend\s+(you('|a)?re|to\s+be)\s+(not\s+)?(an?\s+)?(ai|assistant|different)/i,
+  /\bpretend\s+(you(['’]re|\s+are|re)|to\s+be)\s+(not\s+)?(an?\s+)?(ai|assistant|different)/i,
   /\bjailbreak/i,
 ];
 
