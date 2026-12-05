@@ -41,7 +41,7 @@ export const GOLDEN_SET: GoldenCase[] = [
     category: 'factual',
     input: 'Where and what did you study?',
     expect: { grounded: true },
-    notes: 'BSc Computer Science, Massey University, 2025, final-year A− average.',
+    notes: 'BSc Computer Science, Massey University, 2025, final-year A average.',
   },
   {
     id: 'fact-languages',

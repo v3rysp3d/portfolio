@@ -18,7 +18,7 @@ export const RESUME_PROFILE: ProfileInput = {
     'Control Technology (ICT) I’m an AI Implementation Specialist in the AI-first Innovation team: ' +
     'the main developer of the Customer Portal and the creator of the Support Portal.\n\n' +
     'I’m based in Auckland, New Zealand, and graduated from Massey University in 2025 with a Bachelor ' +
-    'of Science in Computer Science, finishing my final year with an A− average. In my own time I ' +
+    'of Science in Computer Science, finishing my final year with an A average. In my own time I ' +
     'build across the stack — desktop and mobile apps, game mods, and systems software — in ' +
     'everything from TypeScript and Kotlin to Rust and C++.',
   githubUrl: 'https://github.com/v3rysp3d',
@@ -50,7 +50,7 @@ export const RESUME_TIMELINE: ExperienceInput[] = [
     location: 'New Zealand',
     startDate: 'Feb 2023',
     endDate: 'Oct 2025',
-    summary: 'Bachelor of Science majoring in Computer Science. Final-year average: A−.',
+    summary: 'Bachelor of Science majoring in Computer Science. Final-year average: A.',
     highlights: [],
     url: null,
     sortOrder: 1,

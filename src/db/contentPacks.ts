@@ -45,7 +45,7 @@ export const LEGACY_SEED = {
     'systems in Rust. Progressed from part-time to full-time.',
   bio:
     'I’m a software engineer based in Auckland, New Zealand. I graduated from Massey University in ' +
-    '2025 with a Bachelor of Science in Computer Science, finishing my final year with an A− average.\n\n' +
+    '2025 with a Bachelor of Science in Computer Science, finishing my final year with an A average.\n\n' +
     'Professionally I work on AI implementation for software-development solutions. In my own time I ' +
     'build across the stack — desktop and mobile apps, game mods, and systems software — in everything ' +
     'from TypeScript and Kotlin to Rust and C++. The projects below are all personal builds.',
@@ -58,7 +58,7 @@ export const HIGHLIGHTS_V1 = {
   meta: 'Developer, Innovation team · November 2025 to now',
   bio:
     'I’m a software engineer based in Auckland, New Zealand. I graduated from Massey University in ' +
-    '2025 with a Bachelor of Science in Computer Science, finishing my final year with an A− average.\n\n' +
+    '2025 with a Bachelor of Science in Computer Science, finishing my final year with an A average.\n\n' +
     'Professionally I’m a developer in the AI-first Innovation team at Integrated Control Technology ' +
     '(ICT), where I’m the main developer of the Customer Portal and the creator of the Support Portal. ' +
     'In my own time I build across the stack — desktop and mobile apps, game mods, and systems ' +
