@@ -19,7 +19,8 @@ export interface ControllerSet {
   seo: SeoController;
   /** Null when /lab is disabled: its routes are then simply not mounted. */
   lab: LabController | null;
-  interview: InterviewController;
+  /** Null when the interview is switched off: its public routes are then not mounted (404). */
+  interview: InterviewController | null;
   auth: AuthController;
   account: AccountAdminController;
   projects: ProjectAdminController;
@@ -81,19 +82,21 @@ export function createRoutes(c: ControllerSet, guards: RouteGuards): Router {
 
   // ── Interview (AI persona) ────────────────────────────────────────────────
   const iv = c.interview;
-  router.get('/interview', iv.showLanding);
-  router.post('/interview/request', limit.interviewRequest, asyncHandler(iv.requestAccess));
-  // Review = GET renders (no side effect) / POST acts — defeats email link prefetch.
-  router.get('/interview/review/:token', privatePage, iv.showReview);
-  router.post('/interview/review/:token', privatePage, asyncHandler(iv.submitReview));
-  router.get('/interview/s/:token', privatePage, asyncHandler(iv.enterSession));
-  router.get('/interview/chat', privatePage, iv.showChat);
-  router.post(
-    '/interview/message',
-    limit.interviewMessage,
-    privatePage,
-    asyncHandler(iv.postMessage),
-  );
+  if (iv) {
+    router.get('/interview', iv.showLanding);
+    router.post('/interview/request', limit.interviewRequest, asyncHandler(iv.requestAccess));
+    // Review = GET renders (no side effect) / POST acts — defeats email link prefetch.
+    router.get('/interview/review/:token', privatePage, iv.showReview);
+    router.post('/interview/review/:token', privatePage, asyncHandler(iv.submitReview));
+    router.get('/interview/s/:token', privatePage, asyncHandler(iv.enterSession));
+    router.get('/interview/chat', privatePage, iv.showChat);
+    router.post(
+      '/interview/message',
+      limit.interviewMessage,
+      privatePage,
+      asyncHandler(iv.postMessage),
+    );
+  }
 
   // ── Authentication ────────────────────────────────────────────────────────
   router.get('/admin/login', noStore, redirectIfAuthenticated, c.auth.showLogin);

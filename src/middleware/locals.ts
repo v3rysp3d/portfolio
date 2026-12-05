@@ -13,12 +13,14 @@ export function createLocalsMiddleware(
   profileService: ProfileService,
   asset: AssetResolver,
   siteUrl: string,
+  interviewEnabled = true,
 ): RequestHandler {
   return (req: Request, res: Response, next: NextFunction): void => {
     res.locals.profile = profileService.getOrDefault();
     res.locals.currentUser = req.session.user ?? null;
     res.locals.currentPath = req.path;
     res.locals.siteUrl = siteUrl;
+    res.locals.interviewEnabled = interviewEnabled;
 
     // Consume flash messages (one-shot).
     res.locals.flash = req.session.flash ?? [];

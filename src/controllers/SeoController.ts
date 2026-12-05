@@ -22,6 +22,7 @@ export class SeoController {
     private readonly workRecord: WorkRecordService,
     private readonly siteUrl: string,
     private readonly labEnabled: boolean,
+    private readonly interviewEnabled = true,
   ) {}
 
   robots = (_req: Request, res: Response): void => {
@@ -43,7 +44,8 @@ export class SeoController {
   };
 
   sitemap = (_req: Request, res: Response): void => {
-    const staticPaths = ['/', '/cv', '/projects', '/interview'];
+    const staticPaths = ['/', '/cv', '/projects'];
+    if (this.interviewEnabled) staticPaths.push('/interview');
     if (this.workRecord.get()) staticPaths.splice(1, 0, '/work');
     if (this.labEnabled) staticPaths.push('/lab', '/lab/red-team');
 

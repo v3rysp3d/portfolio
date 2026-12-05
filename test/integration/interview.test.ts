@@ -298,9 +298,22 @@ describe('interview: caps and kill switch', () => {
   it('INTERVIEW_ENABLED=false turns the whole feature off', async () => {
     const t = await startTestApp({ env: { INTERVIEW_ENABLED: 'false' } });
     try {
-      const landing = await t.browser().get('/interview');
-      assert.equal(landing.status, 503);
-      assert.match(landing.body, /Interview unavailable/);
+      const b = t.browser();
+      for (const path of [
+        '/interview',
+        '/interview/chat',
+        '/interview/s/abc',
+        '/interview/review/abc',
+      ]) {
+        assert.equal((await b.get(path)).status, 404, path);
+      }
+      const home = await b.get('/');
+      assert.equal(home.status, 200);
+      assert.doesNotMatch(home.body, /href="\/interview/);
+      for (const path of ['/cv', '/lab', '/lab/red-team']) {
+        assert.doesNotMatch((await b.get(path)).body, /href="\/interview/, path);
+      }
+      assert.doesNotMatch((await b.get('/sitemap.xml')).body, /\/interview/);
       assert.equal(t.email.sent.length, 0);
     } finally {
       await t.close();

@@ -98,10 +98,15 @@ export class LabService {
   }
 
   /**
-   * Compact four-tile summary for the home/interview proof strips. Graceful
-   * "—" placeholders when a source has no data yet — never a made-up number.
+   * Compact summary for the home/interview proof strips: up to four tiles, and
+   * only those with real data (a tile with no data yet is left out rather than
+   * shown as "—") — never a made-up number.
    */
   proofTiles(): ProofTile[] {
+    return this.allProofTiles().filter((tile) => tile.value !== '—');
+  }
+
+  private allProofTiles(): ProofTile[] {
     const latest = this.evalRuns.latest();
     const agg = this.traces.aggregateSince(WINDOW_DAYS);
     const latency = this.traces.latencyPercentiles(WINDOW_DAYS);

@@ -13,13 +13,19 @@
     <span class="eyebrow__index">§LAB</span>
     <span class="eyebrow__label">Observability</span>
     <span class="eyebrow__sep">/</span>
-    <span>AI interview telemetry</span>
+    <span><%= interviewEnabled ? 'AI interview telemetry' : 'Evals and guardrails' %></span>
   </p>
   <h1 class="page-title reveal" data-delay="1">The engineering, shown in the open.</h1>
   <p class="page-subtitle reveal" data-delay="2">
+    <% if (interviewEnabled) { %>
     Live aggregates from the AI interview behind this site: eval pass-rates, cost, latency, and
     guardrail catches. No transcripts, no visitor data — every number traces to a committed eval
     run or the local telemetry table.
+    <% } else { %>
+    The eval suite, red-team cases and guardrails behind the AI interview I built for this site.
+    The interview isn't open to the public right now, so the numbers here come from committed
+    eval runs, not live traffic. No transcripts, no visitor data.
+    <% } %>
   </p>
   <p class="lab-meta reveal" data-delay="3">
     <% if (run) { %>

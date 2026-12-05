@@ -23,8 +23,7 @@ export class StubLlmProvider implements LlmProvider {
       `Good question${question ? ` about "${truncate(question, 80)}"` : ''}. ` +
       `Speaking as Nathan: I'd lean on what I actually enjoy — building real systems end to ` +
       `end, from embedded Rust through to the cloud — and I'd be honest about what I do and ` +
-      `don't yet know. Set a real Anthropic API key (and LLM_PROVIDER=anthropic) to hear the ` +
-      `genuine AI version of me answer this.`;
+      `don't yet know.`;
 
     const inputTokens = messages.reduce(
       (n, m) => n + estimateTokens(m.content),

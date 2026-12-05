@@ -159,14 +159,17 @@ export class App {
         workRecordService,
         config.appBaseUrl,
         config.lab.enabled,
+        interviewCfg.enabled,
       ),
       lab: config.lab.enabled
         ? new LabController(labService, evalRunReader, config.appBaseUrl)
         : null,
-      interview: new InterviewController(accessService, chatService, {
-        maxInputChars: interviewCfg.maxInputChars,
-        proofTiles,
-      }),
+      interview: interviewCfg.enabled
+        ? new InterviewController(accessService, chatService, {
+            maxInputChars: interviewCfg.maxInputChars,
+            proofTiles,
+          })
+        : null,
       auth: new AuthController(authService, this.sessionCookie),
       account: new AccountAdminController(
         projectService,
@@ -280,6 +283,7 @@ export class App {
         profileService,
         createAssetResolver(config.publicDir, config.isProduction),
         config.appBaseUrl,
+        config.interview.enabled,
       ),
     );
 

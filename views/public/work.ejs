@@ -66,7 +66,7 @@
     <% if (record.sourceNote) { %><p class="work__source"><%= record.sourceNote %></p><% } %>
     <div class="hero__actions">
       <a href="/cv" class="btn btn--accent">Read the CV <span class="btn__arrow" aria-hidden="true">→</span></a>
-      <a href="/interview" class="btn btn--ghost">Interview my AI self ↗</a>
+      <% if (interviewEnabled) { %><a href="/interview" class="btn btn--ghost">Interview my AI self ↗</a><% } %>
     </div>
   </footer>
 </article>

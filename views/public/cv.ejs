@@ -30,7 +30,7 @@
       <% if (profile.resumeUrl) { %>
         <a href="<%= profile.resumeUrl %>" class="btn btn--ghost" target="_blank" rel="noopener noreferrer">Download résumé ↗</a>
       <% } %>
-      <a href="/interview" class="btn btn--ghost">Interview my AI self ↗</a>
+      <% if (interviewEnabled) { %><a href="/interview" class="btn btn--ghost">Interview my AI self ↗</a><% } %>
     </div>
 
     <dl class="hero__stats cv-header__stats reveal" data-delay="5">

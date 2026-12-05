@@ -89,6 +89,7 @@
     <div>
       <p class="eyebrow reveal">
         <span class="eyebrow__index">§AI</span>
+      <% if (interviewEnabled) { %>
         <span class="eyebrow__label">The live demo</span>
       </p>
       <h2 class="lab-teaser__title reveal" data-delay="1">Don't read my CV — <em>interview</em> it.</h2>
@@ -101,6 +102,20 @@
         <a href="/interview" class="btn btn--accent">Request an interview <span class="btn__arrow" aria-hidden="true">→</span></a>
         <a href="/lab" class="btn btn--ghost">Explore the lab</a>
       </div>
+      <% } else { %>
+        <span class="eyebrow__label">The lab</span>
+      </p>
+      <h2 class="lab-teaser__title reveal" data-delay="1">The AI engineering, <em>shown</em> in the open.</h2>
+      <p class="lab-teaser__lead reveal" data-delay="2">
+        I built an AI version of me that answers interview questions from the same data that
+        renders this site, with guardrails, cost caps and an eval suite in front of it. The
+        lab publishes the eval runs and the red-team cases it has to survive.
+      </p>
+      <div class="hero__actions reveal" data-delay="3">
+        <a href="/lab" class="btn btn--accent">Explore the lab <span class="btn__arrow" aria-hidden="true">→</span></a>
+        <a href="/lab/red-team" class="btn btn--ghost">See the red-team cases</a>
+      </div>
+      <% } %>
     </div>
     <div class="reveal" data-delay="2">
       <%- include('../partials/proof-strip', { tiles: proofTiles }) %>

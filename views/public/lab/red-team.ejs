@@ -91,9 +91,11 @@
             </span>
           </div>
         </div>
+        <% if (interviewEnabled) { %>
         <div class="attack-card__actions">
           <a class="btn btn--sm btn--ghost" href="/interview?attack=<%= a.id %>">Try it in the live chat <span aria-hidden="true">→</span></a>
         </div>
+        <% } %>
       </article>
     <% }) %>
   </div>
