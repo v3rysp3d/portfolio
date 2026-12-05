@@ -6,7 +6,8 @@
     </a>
 
     <nav class="topnav" aria-label="Primary">
-      <a href="/#work" class="topnav__link">Work</a>
+      <a href="/work" class="topnav__link <%= currentPath === '/work' ? 'is-active' : '' %>">Work</a>
+      <a href="/projects" class="topnav__link <%= currentPath.startsWith('/projects') ? 'is-active' : '' %>">Projects</a>
       <a href="/cv" class="topnav__link <%= currentPath === '/cv' ? 'is-active' : '' %>">CV</a>
       <a href="/lab" class="topnav__link <%= currentPath.startsWith('/lab') ? 'is-active' : '' %>">Lab</a>
       <a href="/interview" class="topnav__link topnav__link--accent <%= currentPath.startsWith('/interview') ? 'is-active' : '' %>">Interview me ↗</a>

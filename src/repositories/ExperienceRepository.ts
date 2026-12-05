@@ -27,8 +27,7 @@ export class ExperienceRepository {
 
   findById(id: number): Experience | null {
     const row = this.db.prepare('SELECT * FROM experiences WHERE id = ?').get(id) as
-      | ExperienceRow
-      | undefined;
+      ExperienceRow | undefined;
     return row ? mapExperienceRow(row) : null;
   }
 
@@ -42,8 +41,8 @@ export class ExperienceRepository {
   create(input: ExperienceInput): Experience {
     const info = this.db
       .prepare(
-        `INSERT INTO experiences (kind, company, role, location, start_date, end_date, summary, url, sort_order)
-         VALUES (@kind, @company, @role, @location, @startDate, @endDate, @summary, @url, @sortOrder)`,
+        `INSERT INTO experiences (kind, company, role, location, start_date, end_date, summary, highlights, url, sort_order)
+         VALUES (@kind, @company, @role, @location, @startDate, @endDate, @summary, @highlights, @url, @sortOrder)`,
       )
       .run(this.toParams(input));
     const created = this.findById(Number(info.lastInsertRowid));
@@ -56,7 +55,8 @@ export class ExperienceRepository {
       .prepare(
         `UPDATE experiences SET
            kind = @kind, company = @company, role = @role, location = @location,
-           start_date = @startDate, end_date = @endDate, summary = @summary, url = @url,
+           start_date = @startDate, end_date = @endDate, summary = @summary, highlights = @highlights,
+           url = @url,
            sort_order = @sortOrder
          WHERE id = @id`,
       )
@@ -69,6 +69,15 @@ export class ExperienceRepository {
     return info.changes > 0;
   }
 
+  /** Replaces the whole timeline in one transaction (used by `load:resume`). */
+  replaceAll(inputs: ExperienceInput[]): void {
+    const replace = this.db.transaction(() => {
+      this.db.prepare('DELETE FROM experiences').run();
+      for (const input of inputs) this.create(input);
+    });
+    replace();
+  }
+
   private toParams(input: ExperienceInput): Record<string, string | number | null> {
     return {
       kind: input.kind,
@@ -78,6 +87,7 @@ export class ExperienceRepository {
       startDate: input.startDate,
       endDate: input.endDate,
       summary: input.summary,
+      highlights: input.highlights.join('\n'),
       url: input.url,
       sortOrder: input.sortOrder,
     };

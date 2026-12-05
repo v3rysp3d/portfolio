@@ -1,7 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
-import { APP_ROOT } from '../../config/env';
 
 /**
  * Reads published eval runs from the tracked eval-runs/ directory. Committing
@@ -36,9 +35,11 @@ export type PublishedEvalRun = z.infer<typeof runSchema>;
 const CACHE_TTL_MS = 60_000;
 
 export class EvalRunReader {
-  private readonly dir = path.join(APP_ROOT, 'eval-runs');
   private cache: PublishedEvalRun[] | null = null;
   private cachedAt = 0;
+
+  /** @param dir Directory holding the committed eval-run JSON files. */
+  constructor(private readonly dir: string) {}
 
   /** All valid runs sorted oldest → newest. Malformed files are skipped. */
   list(): PublishedEvalRun[] {

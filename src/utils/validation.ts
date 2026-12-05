@@ -1,5 +1,11 @@
 import { z } from 'zod';
-import { config } from '../config/env';
+import { splitHighlights } from '../models/Experience';
+import {
+  parseFigureLines,
+  parseMonthLines,
+  parseNoteLines,
+  type LineParse,
+} from '../models/WorkRecord';
 
 /**
  * Form/validation schemas. These accept raw HTML-form values (everything arrives
@@ -26,12 +32,11 @@ const toInt = (v: unknown): number => {
 };
 
 const splitList = (v: unknown): string[] => {
-  const parts =
-    Array.isArray(v)
-      ? v.map((x) => String(x))
-      : typeof v === 'string'
-        ? v.split(/[\n,]/)
-        : [];
+  const parts = Array.isArray(v)
+    ? v.map((x) => String(x))
+    : typeof v === 'string'
+      ? v.split(/[\n,]/)
+      : [];
   const cleaned = parts.map((s) => s.trim()).filter((s) => s.length > 0);
   return Array.from(new Set(cleaned)); // de-duplicate, preserve order
 };
@@ -46,8 +51,7 @@ function isHttpUrl(value: string): boolean {
   }
 }
 
-const optionalText = (max: number) =>
-  z.preprocess(emptyToNull, z.string().max(max).nullable());
+const optionalText = (max: number) => z.preprocess(emptyToNull, z.string().max(max).nullable());
 
 const optionalUrl = z.preprocess(
   emptyToNull,
@@ -82,10 +86,7 @@ export const profileSchema = z.object({
   name: z.string().trim().min(1, 'Name is required').max(120),
   headline: z.string().trim().min(1, 'Headline is required').max(200),
   location: optionalText(120),
-  email: z.preprocess(
-    emptyToNull,
-    z.string().email('Must be a valid email').max(254).nullable(),
-  ),
+  email: z.preprocess(emptyToNull, z.string().email('Must be a valid email').max(254).nullable()),
   bio: optionalText(8000),
   githubUrl: optionalUrl,
   linkedinUrl: optionalUrl,
@@ -104,8 +105,49 @@ export const experienceSchema = z.object({
   startDate: optionalText(40),
   endDate: optionalText(40),
   summary: optionalText(2000),
+  highlights: z.preprocess(
+    (v) => (typeof v === 'string' ? splitHighlights(v) : []),
+    z.array(z.string().max(600, 'Keep each bullet under 600 characters')).max(20),
+  ),
   url: optionalUrl,
   sortOrder: z.preprocess(toInt, z.number().int().min(0).max(1_000_000)),
+});
+
+/** A textarea of "a | b" lines, parsed into a typed list or rejected with the line number. */
+function lineList<T>(parse: (text: string) => LineParse<T>, maxItems: number) {
+  return z
+    .preprocess((v) => (typeof v === 'string' ? v : ''), z.string().max(20_000))
+    .transform((text, ctx): T[] => {
+      const result = parse(text);
+      if (!result.ok) {
+        ctx.addIssue({ code: 'custom', message: result.error });
+        return z.NEVER;
+      }
+      if (result.items.length > maxItems) {
+        ctx.addIssue({ code: 'custom', message: `At most ${maxItems} lines` });
+        return z.NEVER;
+      }
+      return result.items;
+    });
+}
+
+const plainText = (max: number) =>
+  z.preprocess((v) => (typeof v === 'string' ? v.trim() : ''), z.string().max(max));
+
+export const workRecordSchema = z.object({
+  title: z.string().trim().min(1, 'Title is required').max(200),
+  meta: plainText(200),
+  lede: plainText(2000),
+  figures: lineList(parseFigureLines, 8),
+  chartTitle: plainText(200),
+  chartSubtitle: plainText(200),
+  months: lineList(parseMonthLines, 24),
+  chartNote: plainText(600),
+  builtIntro: plainText(600),
+  projectCategory: plainText(100),
+  beyondIntro: plainText(600),
+  beyondItems: lineList(parseNoteLines, 40),
+  sourceNote: plainText(600),
 });
 
 export const skillSchema = z.object({
@@ -125,10 +167,7 @@ export const loginSchema = z.object({
 export const passwordChangeSchema = z
   .object({
     currentPassword: z.string().min(1, 'Current password is required').max(1024),
-    newPassword: z
-      .string()
-      .min(12, 'New password must be at least 12 characters')
-      .max(1024),
+    newPassword: z.string().min(12, 'New password must be at least 12 characters').max(1024),
     confirmPassword: z.string().min(1, 'Please confirm the new password').max(1024),
   })
   .refine((d) => d.newPassword === d.confirmPassword, {
@@ -143,31 +182,26 @@ export const passwordChangeSchema = z
  * controller.
  */
 export const accessRequestSchema = z.object({
-  email: z.preprocess(
-    emptyToNull,
-    z.string().email('Please enter a valid email address').max(254),
-  ),
+  email: z.preprocess(emptyToNull, z.string().email('Please enter a valid email address').max(254)),
   name: optionalText(120),
   purpose: optionalText(1000),
   website: optionalText(200), // honeypot
 });
 
-/** A single chat turn from an interviewer. Length is capped by config. */
-export const interviewMessageSchema = z.object({
-  message: z
-    .string()
-    .trim()
-    .min(1, 'Please type a question.')
-    .max(config.interview.maxInputChars, `Please keep it under ${config.interview.maxInputChars} characters.`),
-});
+/** A single chat turn from an interviewer, capped at the configured length. */
+export function createInterviewMessageSchema(maxInputChars: number) {
+  return z.object({
+    message: z
+      .string()
+      .trim()
+      .min(1, 'Please type a question.')
+      .max(maxInputChars, `Please keep it under ${maxInputChars} characters.`),
+  });
+}
 
 /** Inferred input types produced by the schemas after coercion. */
 export type ProjectFormData = z.infer<typeof projectSchema>;
-export type ProfileFormData = z.infer<typeof profileSchema>;
-export type ExperienceFormData = z.infer<typeof experienceSchema>;
-export type SkillFormData = z.infer<typeof skillSchema>;
-export type AccessRequestData = z.infer<typeof accessRequestSchema>;
-export type InterviewMessageData = z.infer<typeof interviewMessageSchema>;
+export type InterviewMessageData = z.infer<ReturnType<typeof createInterviewMessageSchema>>;
 
 /** Flattens a ZodError into a simple { field: message } map for form rendering. */
 export function fieldErrors(error: z.ZodError): Record<string, string> {

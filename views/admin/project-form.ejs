@@ -6,36 +6,36 @@
     <h1 class="admin__title"><%= mode === 'new' ? 'New project' : 'Edit project' %></h1>
   </header>
 
-  <% if (errors._) { %><div class="form-error form-error--banner"><%= errors._ %></div><% } %>
+  <% if (errors._) { %><div class="form-error form-error--banner" role="alert"><%= errors._ %></div><% } %>
 
   <form method="post" action="<%= actionUrl %>" class="form form--card" novalidate>
-    <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+    <input type="hidden" name="_csrf" value="<%= csrfToken() %>" />
 
     <div class="field">
       <label class="field__label" for="title">Title <span class="req">*</span></label>
-      <input class="input" id="title" name="title" value="<%= form.title || '' %>" maxlength="200" required />
-      <% if (errors.title) { %><p class="form-error"><%= errors.title %></p><% } %>
+      <input class="input" id="title" <% if (errors.title) { %>aria-invalid="true" aria-describedby="title-error"<% } %> name="title" value="<%= form.title || '' %>" maxlength="200" required />
+      <% if (errors.title) { %><p class="form-error" id="title-error"><%= errors.title %></p><% } %>
     </div>
 
     <div class="field">
       <label class="field__label" for="slug">Slug</label>
-      <input class="input" id="slug" name="slug" value="<%= form.slug || '' %>" placeholder="auto-generated from title" />
+      <input class="input" id="slug" <% if (errors.slug) { %>aria-invalid="true" aria-describedby="slug-error"<% } %> name="slug" value="<%= form.slug || '' %>" placeholder="auto-generated from title" />
       <p class="field__hint">Lowercase letters, numbers and hyphens. Leave blank to auto-generate.</p>
-      <% if (errors.slug) { %><p class="form-error"><%= errors.slug %></p><% } %>
+      <% if (errors.slug) { %><p class="form-error" id="slug-error"><%= errors.slug %></p><% } %>
     </div>
 
     <div class="field">
       <label class="field__label" for="summary">Summary <span class="req">*</span></label>
-      <input class="input" id="summary" name="summary" value="<%= form.summary || '' %>" maxlength="600" required />
+      <input class="input" id="summary" <% if (errors.summary) { %>aria-invalid="true" aria-describedby="summary-error"<% } %> name="summary" value="<%= form.summary || '' %>" maxlength="600" required />
       <p class="field__hint">One line shown on project cards.</p>
-      <% if (errors.summary) { %><p class="form-error"><%= errors.summary %></p><% } %>
+      <% if (errors.summary) { %><p class="form-error" id="summary-error"><%= errors.summary %></p><% } %>
     </div>
 
     <div class="field">
       <label class="field__label" for="description">Description</label>
-      <textarea class="input textarea" id="description" name="description" rows="9"><%= form.description || '' %></textarea>
+      <textarea class="input textarea" id="description" <% if (errors.description) { %>aria-invalid="true" aria-describedby="description-error"<% } %> name="description" rows="9"><%= form.description || '' %></textarea>
       <p class="field__hint">Full write-up. Leave a blank line between paragraphs.</p>
-      <% if (errors.description) { %><p class="form-error"><%= errors.description %></p><% } %>
+      <% if (errors.description) { %><p class="form-error" id="description-error"><%= errors.description %></p><% } %>
     </div>
 
     <div class="field-row">
@@ -56,36 +56,36 @@
       </div>
       <div class="field">
         <label class="field__label" for="sortOrder">Sort order</label>
-        <input class="input" id="sortOrder" name="sortOrder" type="number" min="0" value="<%= form.sortOrder %>" />
-        <% if (errors.sortOrder) { %><p class="form-error"><%= errors.sortOrder %></p><% } %>
+        <input class="input" id="sortOrder" <% if (errors.sortOrder) { %>aria-invalid="true" aria-describedby="sortOrder-error"<% } %> name="sortOrder" type="number" min="0" value="<%= form.sortOrder %>" />
+        <% if (errors.sortOrder) { %><p class="form-error" id="sortOrder-error"><%= errors.sortOrder %></p><% } %>
       </div>
     </div>
 
     <div class="field">
       <label class="field__label" for="techStack">Tech stack</label>
-      <input class="input" id="techStack" name="techStack" value="<%= form.techStack || '' %>" placeholder="Rust, AWS, PostgreSQL" />
+      <input class="input" id="techStack" <% if (errors.techStack) { %>aria-invalid="true" aria-describedby="techStack-error"<% } %> name="techStack" value="<%= form.techStack || '' %>" placeholder="Rust, AWS, PostgreSQL" />
       <p class="field__hint">Comma-separated.</p>
-      <% if (errors.techStack) { %><p class="form-error"><%= errors.techStack %></p><% } %>
+      <% if (errors.techStack) { %><p class="form-error" id="techStack-error"><%= errors.techStack %></p><% } %>
     </div>
 
     <div class="field-row">
       <div class="field">
         <label class="field__label" for="repoUrl">Source URL</label>
-        <input class="input" id="repoUrl" name="repoUrl" value="<%= form.repoUrl || '' %>" placeholder="https://…" />
-        <% if (errors.repoUrl) { %><p class="form-error"><%= errors.repoUrl %></p><% } %>
+        <input class="input" id="repoUrl" <% if (errors.repoUrl) { %>aria-invalid="true" aria-describedby="repoUrl-error"<% } %> name="repoUrl" value="<%= form.repoUrl || '' %>" placeholder="https://…" />
+        <% if (errors.repoUrl) { %><p class="form-error" id="repoUrl-error"><%= errors.repoUrl %></p><% } %>
       </div>
       <div class="field">
         <label class="field__label" for="demoUrl">Demo URL</label>
-        <input class="input" id="demoUrl" name="demoUrl" value="<%= form.demoUrl || '' %>" placeholder="https://…" />
-        <% if (errors.demoUrl) { %><p class="form-error"><%= errors.demoUrl %></p><% } %>
+        <input class="input" id="demoUrl" <% if (errors.demoUrl) { %>aria-invalid="true" aria-describedby="demoUrl-error"<% } %> name="demoUrl" value="<%= form.demoUrl || '' %>" placeholder="https://…" />
+        <% if (errors.demoUrl) { %><p class="form-error" id="demoUrl-error"><%= errors.demoUrl %></p><% } %>
       </div>
     </div>
 
     <div class="field">
       <label class="field__label" for="imageUrl">Image URL</label>
-      <input class="input" id="imageUrl" name="imageUrl" value="<%= form.imageUrl || '' %>" placeholder="https://…" />
+      <input class="input" id="imageUrl" <% if (errors.imageUrl) { %>aria-invalid="true" aria-describedby="imageUrl-error"<% } %> name="imageUrl" value="<%= form.imageUrl || '' %>" placeholder="https://…" />
       <p class="field__hint">Optional preview image shown on the project page.</p>
-      <% if (errors.imageUrl) { %><p class="form-error"><%= errors.imageUrl %></p><% } %>
+      <% if (errors.imageUrl) { %><p class="form-error" id="imageUrl-error"><%= errors.imageUrl %></p><% } %>
     </div>
 
     <div class="field-row field-row--checks">

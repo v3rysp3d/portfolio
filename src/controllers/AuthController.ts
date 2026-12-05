@@ -1,68 +1,75 @@
 import type { Request, Response } from 'express';
-import type { Session } from 'express-session';
 import type { AuthService } from '../services/AuthService';
 import { loginSchema } from '../utils/validation';
+import {
+  destroySession,
+  flash,
+  formBody,
+  regenerateSession,
+  saveSession,
+  textField,
+  type SessionCookie,
+} from './support';
 
 /** Handles admin sign-in and sign-out. */
 export class AuthController {
-  constructor(private readonly auth: AuthService) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly cookie: SessionCookie,
+  ) {}
 
   showLogin = (_req: Request, res: Response): void => {
-    res.render('admin/login', {
-      title: 'Admin sign in',
-      values: { username: '' },
-      errors: {} as Record<string, string>,
-    });
+    this.renderLogin(res, 200, '', null);
   };
 
   login = async (req: Request, res: Response): Promise<void> => {
-    const parsed = loginSchema.safeParse(req.body);
+    const body = formBody(req);
+    const parsed = loginSchema.safeParse(body);
     if (!parsed.success) {
-      this.renderLoginError(res, req.body?.username ?? '', 'Please enter your username and password.');
+      this.renderLogin(
+        res,
+        422,
+        textField(body, 'username'),
+        'Please enter your username and password.',
+      );
       return;
     }
 
-    const user = await this.auth.verifyCredentials(parsed.data.username, parsed.data.password);
-    if (!user) {
+    const result = await this.auth.login(parsed.data.username, parsed.data.password);
+    if (result.status === 'throttled') {
+      res.set('Retry-After', String(result.retryAfterSeconds));
+      this.renderLogin(
+        res,
+        429,
+        parsed.data.username,
+        'Too many failed attempts for this account. Please try again later.',
+      );
+      return;
+    }
+    if (result.status === 'invalid') {
       // Deliberately generic message — never reveal whether the username exists.
-      this.renderLoginError(res, parsed.data.username, 'Invalid username or password.');
+      this.renderLogin(res, 401, parsed.data.username, 'Invalid username or password.');
       return;
     }
 
-    const sessionUser = this.auth.toSessionUser(user);
     // Regenerate the session id on privilege change to defeat session fixation.
-    await this.regenerate(req.session);
-    req.session.user = sessionUser;
-    await this.save(req.session);
-
-    req.session.flash = [{ type: 'success', message: `Welcome back, ${sessionUser.username}.` }];
+    await regenerateSession(req);
+    req.session.user = result.user;
+    flash(req, 'success', `Welcome back, ${result.user.username}.`);
+    await saveSession(req);
     res.redirect('/admin');
   };
 
-  logout = (req: Request, res: Response): void => {
-    req.session.destroy(() => {
-      res.clearCookie('sid');
-      res.redirect('/');
-    });
+  logout = async (req: Request, res: Response): Promise<void> => {
+    await destroySession(req, res, this.cookie);
+    res.redirect('/');
   };
 
-  private renderLoginError(res: Response, username: string, message: string): void {
-    res.status(401).render('admin/login', {
+  private renderLogin(res: Response, status: number, username: string, error: string | null): void {
+    res.status(status).render('admin/login', {
       title: 'Admin sign in',
       values: { username },
-      errors: { _: message },
-    });
-  }
-
-  private regenerate(session: Session): Promise<void> {
-    return new Promise((resolve, reject) => {
-      session.regenerate((err) => (err ? reject(err) : resolve()));
-    });
-  }
-
-  private save(session: Session): Promise<void> {
-    return new Promise((resolve, reject) => {
-      session.save((err) => (err ? reject(err) : resolve()));
+      errors: error ? { _: error } : {},
     });
   }
 }

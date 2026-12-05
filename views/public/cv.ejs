@@ -57,6 +57,7 @@
     <section class="section cv-section" id="<%= group.id %>" aria-labelledby="cv-<%= group.id %>">
       <header class="section__head reveal">
         <h2 class="section__title" id="cv-<%= group.id %>"><span class="section__index"><%= nextIndex() %></span> <%= group.title %></h2>
+        <% if (group.action) { %><a href="<%= group.action.href %>" class="section__action"><%= group.action.label %> <span aria-hidden="true">→</span></a><% } %>
       </header>
       <ol class="cv-timeline" data-timeline>
         <% group.items.forEach((item, i) => { %>
@@ -68,7 +69,12 @@
                 <span class="cv-entry__company"><%= item.company %></span>
                 <% if (item.location) { %><span class="cv-entry__loc">· <%= item.location %></span><% } %>
               </p>
-              <% if (item.summary) { %><p class="cv-entry__summary"><%= item.summary %></p><% } %>
+              <% if (item.summary) { %><div class="cv-entry__summary"><%- helpers.paragraphsHtml(item.summary) %></div><% } %>
+              <% if (item.highlights && item.highlights.length > 0) { %>
+                <ul class="highlight-list">
+                  <% item.highlights.forEach((highlight) => { %><li><%= highlight %></li><% }) %>
+                </ul>
+              <% } %>
               <% if (item.url) { %>
                 <a class="cv-entry__link" href="<%= item.url %>" target="_blank" rel="noopener noreferrer"><%= helpers.displayHost(item.url) %> ↗</a>
               <% } %>
@@ -79,7 +85,7 @@
     </section>
   <% }; %>
 
-  <% renderTimeline({ id: 'experience', title: 'Experience', items: work }); %>
+  <% renderTimeline({ id: 'experience', title: 'Experience', items: work, action: workRecordTitle ? { href: '/work', label: workRecordTitle } : null }); %>
 
   <%# ── Selected projects ───────────────────────────────────────────────── %>
   <% if (selectedProjects.length > 0) { %>

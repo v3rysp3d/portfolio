@@ -19,6 +19,12 @@ export interface UserRow {
 export interface SessionUser {
   id: number;
   username: string;
+  /**
+   * Fingerprint of the password hash the session was issued against. When the
+   * password changes this stops matching and the session is signed out.
+   * Optional only because sessions created before it existed lack it.
+   */
+  credentialVersion?: string;
 }
 
 export function mapUserRow(row: UserRow): User {

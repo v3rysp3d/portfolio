@@ -18,7 +18,7 @@
     <a class="btn btn--ghost btn--sm" href="/admin/interviews">← All interviews</a>
     <% if (session.status === 'active') { %>
       <form method="post" action="/admin/interviews/sessions/<%= session.id %>/revoke" data-confirm="Revoke this interview session?">
-        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <input type="hidden" name="_csrf" value="<%= csrfToken() %>" />
         <button type="submit" class="btn btn--ghost btn--sm">Revoke</button>
       </form>
     <% } %>
@@ -31,7 +31,7 @@
       <div class="chat__log chat__log--admin">
         <% transcript.forEach(function (m) { %>
           <div class="chat-msg chat-msg--<%= m.role %>">
-            <div class="chat-msg__meta"><%= m.role === 'user' ? 'Interviewer' : 'AI Nathan' %> · <%= m.createdAt.replace('T', ' ').slice(0, 16) %></div>
+            <div class="chat-msg__meta"><%= m.role === 'user' ? 'Interviewer' : 'AI persona' %> · <%= m.createdAt.replace('T', ' ').slice(0, 16) %></div>
             <div class="chat-msg__body"><%= m.content %></div>
           </div>
         <% }); %>

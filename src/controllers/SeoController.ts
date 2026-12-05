@@ -1,6 +1,15 @@
 import type { Request, Response } from 'express';
-import { config } from '../config/env';
 import type { ProjectService } from '../services/ProjectService';
+import type { WorkRecordService } from '../services/WorkRecordService';
+
+function escapeXml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
 
 /**
  * Crawler infrastructure: robots.txt and a dynamic sitemap built from the
@@ -8,7 +17,12 @@ import type { ProjectService } from '../services/ProjectService';
  * session/approval URLs are excluded — those are private by design.
  */
 export class SeoController {
-  constructor(private readonly projects: ProjectService) {}
+  constructor(
+    private readonly projects: ProjectService,
+    private readonly workRecord: WorkRecordService,
+    private readonly siteUrl: string,
+    private readonly labEnabled: boolean,
+  ) {}
 
   robots = (_req: Request, res: Response): void => {
     res
@@ -22,7 +36,7 @@ export class SeoController {
           'Disallow: /interview/s/',
           'Disallow: /interview/chat',
           '',
-          `Sitemap: ${config.appBaseUrl}/sitemap.xml`,
+          `Sitemap: ${this.siteUrl}/sitemap.xml`,
           '',
         ].join('\n'),
       );
@@ -30,12 +44,17 @@ export class SeoController {
 
   sitemap = (_req: Request, res: Response): void => {
     const staticPaths = ['/', '/cv', '/projects', '/interview'];
-    if (config.lab.enabled) staticPaths.push('/lab', '/lab/red-team');
+    if (this.workRecord.get()) staticPaths.splice(1, 0, '/work');
+    if (this.labEnabled) staticPaths.push('/lab', '/lab/red-team');
 
-    const urls = staticPaths.map((p) => `  <url><loc>${config.appBaseUrl}${p}</loc></url>`);
+    const entry = (path: string, lastmod?: string): string =>
+      `  <url><loc>${escapeXml(this.siteUrl + path)}</loc>` +
+      (lastmod ? `<lastmod>${escapeXml(lastmod)}</lastmod>` : '') +
+      `</url>`;
+
+    const urls = staticPaths.map((path) => entry(path));
     for (const project of this.projects.listVisible()) {
-      const lastmod = project.updatedAt ? `<lastmod>${project.updatedAt.slice(0, 10)}</lastmod>` : '';
-      urls.push(`  <url><loc>${config.appBaseUrl}/projects/${project.slug}</loc>${lastmod}</url>`);
+      urls.push(entry(`/projects/${project.slug}`, project.updatedAt.slice(0, 10) || undefined));
     }
 
     res

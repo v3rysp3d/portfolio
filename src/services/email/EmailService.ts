@@ -1,13 +1,5 @@
+import { escapeHtml } from '../../utils/viewHelpers';
 import type { EmailMessage, EmailTransport } from './EmailTransport';
-
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
 
 /** Wraps body HTML in a minimal, email-client-safe shell. */
 function shell(title: string, bodyHtml: string): string {
@@ -54,9 +46,11 @@ export class EmailService {
   constructor(
     private readonly transport: EmailTransport,
     private readonly fromEmail: string,
+    /** The site owner's display name, read at send time so profile edits apply. */
+    private readonly ownerName: () => string,
   ) {}
 
-  /** Notifies Nathan that someone wants to interview the AI version of him. */
+  /** Notifies the owner that someone wants to interview the AI version of him. */
   async sendApprovalRequest(m: ApprovalRequestEmail): Promise<void> {
     const who = m.requesterName ? `${m.requesterName} (${m.requesterEmail})` : m.requesterEmail;
     const subject = `Interview request from ${m.requesterEmail}`;
@@ -65,7 +59,7 @@ export class EmailService {
       `${who} has requested access to interview the AI version of you.\n\n` +
       (m.purpose ? `Why they say they want to:\n${m.purpose}\n\n` : '') +
       `Review and approve or decline here:\n${m.reviewUrl}\n\n` +
-      `Approving emails them a single-use interview link. Declining does nothing else.`;
+      `Approving emails them a private interview link. Declining does nothing else.`;
 
     const html = shell(
       'New interview request',
@@ -77,31 +71,27 @@ export class EmailService {
             )}</blockquote>`
           : '') +
         `<p style="margin:20px 0;">${button(m.reviewUrl, 'Review request →', '#c8643c')}</p>` +
-        `<p style="margin:0;font-size:13px;color:#8a8a96;">Approving emails them a single-use interview link. Declining does nothing else.</p>`,
+        `<p style="margin:0;font-size:13px;color:#8a8a96;">Approving emails them a private interview link. Declining does nothing else.</p>`,
     );
 
     await this.send(m.to, subject, text, html);
   }
 
-  /** Sends the approved interviewer their single-use magic link. */
+  /** Sends the approved interviewer their private magic link. */
   async sendInvite(m: InviteEmail): Promise<void> {
-    const subject = `You're approved to interview Nathan (AI)`;
-    const text =
-      `Your request was approved. Use the link below to start your interview with the AI version of Nathan.\n\n` +
-      `${m.interviewUrl}\n\n` +
-      `This link is single-use and tied to your email. The interview allows up to ${m.maxTurns} questions ` +
-      `and the link expires ${m.expiresAtLabel}.`;
-
+    const owner = this.ownerName();
+    const subject = `You're approved to interview ${owner} (AI)`;
+    const intro = `Your request was approved. Use the link below to start your interview with the AI version of ${owner}.`;
+    const terms =
+      `The link is personal to you — please don't forward it. It allows up to ${m.maxTurns} questions ` +
+      `and expires ${m.expiresAtLabel}.`;
     const html = shell(
       "You're approved",
-      `<p style="margin:0 0 16px;">Your request was approved. Start your interview with the AI version of Nathan below.</p>` +
+      `<p style="margin:0 0 16px;">${escapeHtml(intro)}</p>` +
         `<p style="margin:20px 0;">${button(m.interviewUrl, 'Start the interview →', '#3c7dc8')}</p>` +
-        `<p style="margin:0;font-size:13px;color:#8a8a96;">Single-use and tied to your email · up to ${m.maxTurns} questions · expires ${escapeHtml(
-          m.expiresAtLabel,
-        )}.</p>`,
+        `<p style="margin:0;font-size:13px;color:#8a8a96;">${escapeHtml(terms)}</p>`,
     );
-
-    await this.send(m.to, subject, text, html);
+    await this.send(m.to, subject, `${intro}\n\n${m.interviewUrl}\n\n${terms}`, html);
   }
 
   private async send(to: string, subject: string, text: string, html: string): Promise<void> {

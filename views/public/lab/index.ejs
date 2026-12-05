@@ -78,7 +78,7 @@
     <span class="section__action">Target ≥ <%= run ? Math.round(run.threshold * 100) : 90 %> per category</span>
   </header>
   <figure class="ascii-chart reveal" role="img" aria-label="Eval pass rate across published runs">
-    <div data-chart='<%- JSON.stringify(lab.runSeries.map(r => ({ x: r.x, label: r.label, v: r.v }))) %>' data-target="<%= run ? Math.round(run.threshold * 100) : 90 %>"></div>
+    <div data-chart="<%= JSON.stringify(lab.runSeries.map(r => ({ x: r.x, label: r.label, v: r.v }))) %>" data-target="<%= run ? Math.round(run.threshold * 100) : 90 %>"></div>
     <table class="sr-only">
       <caption>Eval pass rate by run</caption>
       <thead><tr><th scope="col">Run date</th><th scope="col">Prompt</th><th scope="col">Mode</th><th scope="col">Pass rate</th></tr></thead>

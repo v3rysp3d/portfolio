@@ -5,6 +5,13 @@
 **Last updated:** 2026-06-18
 **Repo:** `nathan-burr-portfolio`
 
+> **Note (December 2026):** this is the original design document, kept as a
+> record of the plan. The code has moved on in places: `InterviewService` is now
+> `InterviewAccessService` and `InterviewChatService` under
+> `src/services/interview/`, and the model stack is assembled in
+> `src/services/llm/createLlmProvider.ts`. The README describes what is
+> actually built.
+
 ---
 
 ## 1. Summary

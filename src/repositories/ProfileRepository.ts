@@ -7,8 +7,7 @@ export class ProfileRepository {
 
   get(): Profile | null {
     const row = this.db.prepare('SELECT * FROM profile WHERE id = 1').get() as
-      | ProfileRow
-      | undefined;
+      ProfileRow | undefined;
     return row ? mapProfileRow(row) : null;
   }
 

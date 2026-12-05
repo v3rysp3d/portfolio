@@ -24,7 +24,7 @@
               <span class="row-actions">
                 <a class="btn btn--ghost btn--sm" href="/admin/skills/<%= skill.id %>/edit">Edit</a>
                 <form class="inline-form" method="post" action="/admin/skills/<%= skill.id %>/delete" data-confirm="Delete “<%= skill.name %>”?">
-                  <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                  <input type="hidden" name="_csrf" value="<%= csrfToken() %>" />
                   <button class="btn btn--danger btn--sm" type="submit">Delete</button>
                 </form>
               </span>

@@ -26,11 +26,18 @@ export function buildPersonJsonLd(
     jobTitle: profile.headline,
     url,
     ...(profile.email ? { email: `mailto:${profile.email}` } : {}),
-    ...(profile.location ? { address: { '@type': 'PostalAddress', addressLocality: profile.location } } : {}),
+    ...(profile.location
+      ? { address: { '@type': 'PostalAddress', addressLocality: profile.location } }
+      : {}),
     ...(sameAs.length ? { sameAs } : {}),
     ...(currentJob ? { worksFor: { '@type': 'Organization', name: currentJob.company } } : {}),
     ...(education.length
-      ? { alumniOf: education.map((entry) => ({ '@type': 'EducationalOrganization', name: entry.company })) }
+      ? {
+          alumniOf: education.map((entry) => ({
+            '@type': 'EducationalOrganization',
+            name: entry.company,
+          })),
+        }
       : {}),
   });
 }

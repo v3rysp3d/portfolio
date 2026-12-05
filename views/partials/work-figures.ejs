@@ -1,0 +1,9 @@
+<%# The headline figures of the work record. Locals: figures. %>
+<dl class="figures">
+  <% figures.forEach(function (figure) { %>
+    <div class="figures__item">
+      <dt class="figures__label"><%= figure.label %></dt>
+      <dd class="figures__value"><%= figure.value %></dd>
+    </div>
+  <% }); %>
+</dl>

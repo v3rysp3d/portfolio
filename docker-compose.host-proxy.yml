@@ -1,0 +1,11 @@
+# Override for a reverse proxy that runs on the Docker host itself (Caddy, nginx,
+# Traefik installed natively). Publishes the app on loopback only, so it is
+# reachable by that proxy but not from the LAN or the internet directly.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.host-proxy.yml up -d --build
+#
+# Set APP_BIND to change the address or port, e.g. APP_BIND=127.0.0.1:8080.
+services:
+  app:
+    ports:
+      - '${APP_BIND:-127.0.0.1:3000}:3000'

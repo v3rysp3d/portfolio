@@ -7,8 +7,7 @@ export class UserRepository {
 
   findByUsername(username: string): User | null {
     const row = this.db.prepare('SELECT * FROM users WHERE username = ?').get(username) as
-      | UserRow
-      | undefined;
+      UserRow | undefined;
     return row ? mapUserRow(row) : null;
   }
 

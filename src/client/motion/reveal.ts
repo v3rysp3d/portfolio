@@ -8,7 +8,9 @@ import { countUp } from './counters';
 
 export function initReveal(): () => void {
   const revealables = Array.from(
-    document.querySelectorAll<HTMLElement>('.reveal, .rule-draw, [data-countup], .ascii-chart, .meter'),
+    document.querySelectorAll<HTMLElement>(
+      '.reveal, .rule-draw, [data-countup], .ascii-chart, .meter',
+    ),
   );
   if (!revealables.length) return () => {};
 

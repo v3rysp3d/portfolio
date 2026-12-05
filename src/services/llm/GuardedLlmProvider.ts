@@ -44,6 +44,8 @@ export class GuardedLlmProvider implements LlmProvider {
     const result = await this.inner.complete(system, messages);
     const outputCheck = await this.pipeline.checkOutput(result.text);
     const flags = [...inputCheck.flags, ...outputCheck.flags];
-    return flags.length ? { ...result, guardrailFlags: [...(result.guardrailFlags ?? []), ...flags] } : result;
+    return flags.length
+      ? { ...result, guardrailFlags: [...(result.guardrailFlags ?? []), ...flags] }
+      : result;
   }
 }

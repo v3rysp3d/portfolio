@@ -14,9 +14,15 @@ export type SqliteConnection = BetterSqlite3.Database;
  */
 export class Database {
   private readonly db: SqliteConnection;
+  private readonly quiet: boolean;
 
-  constructor(databasePath: string) {
-    this.ensureParentDirectory(databasePath);
+  /**
+   * @param databasePath File path, or `:memory:` for a throwaway database.
+   * @param options.quiet Suppress the per-migration log lines (tests).
+   */
+  constructor(databasePath: string, options: { quiet?: boolean } = {}) {
+    this.quiet = options.quiet ?? false;
+    if (databasePath !== ':memory:') this.ensureParentDirectory(databasePath);
 
     this.db = new BetterSqlite3(databasePath);
     // Pragmas for a server workload: WAL for concurrent reads during writes,
@@ -32,6 +38,16 @@ export class Database {
   /** The underlying driver connection, for repositories to prepare statements. */
   get connection(): SqliteConnection {
     return this.db;
+  }
+
+  /** Liveness probe for the health endpoint: can the database answer a query? */
+  isHealthy(): boolean {
+    try {
+      this.db.prepare('SELECT 1').get();
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   /** Closes the connection. Call on graceful shutdown. */
@@ -77,8 +93,8 @@ export class Database {
         recordApplied.run(file);
       });
       runMigration();
-      // eslint-disable-next-line no-console
-      console.log(`[db] applied migration: ${file}`);
+
+      if (!this.quiet) console.log(`[db] applied migration: ${file}`);
     }
   }
 }

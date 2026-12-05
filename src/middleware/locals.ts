@@ -1,19 +1,24 @@
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import type { ProfileService } from '../services/ProfileService';
-import { asset } from '../utils/clientAssets';
+import type { AssetResolver } from '../utils/clientAssets';
 import * as view from '../utils/viewHelpers';
 
 /**
  * Populates response locals shared by every template: the current profile (for
- * nav/footer branding), the signed-in user, the active path, one-shot flash
- * messages, and the view-helper functions. Centralising this keeps controllers
- * focused on their own data.
+ * nav/footer branding), the signed-in user, the active path, the site origin
+ * (for absolute Open Graph URLs), one-shot flash messages, and the view-helper
+ * functions. Centralising this keeps controllers focused on their own data.
  */
-export function createLocalsMiddleware(profileService: ProfileService): RequestHandler {
+export function createLocalsMiddleware(
+  profileService: ProfileService,
+  asset: AssetResolver,
+  siteUrl: string,
+): RequestHandler {
   return (req: Request, res: Response, next: NextFunction): void => {
     res.locals.profile = profileService.getOrDefault();
     res.locals.currentUser = req.session.user ?? null;
     res.locals.currentPath = req.path;
+    res.locals.siteUrl = siteUrl;
 
     // Consume flash messages (one-shot).
     res.locals.flash = req.session.flash ?? [];

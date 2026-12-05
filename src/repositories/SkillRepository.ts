@@ -14,8 +14,7 @@ export class SkillRepository {
 
   findById(id: number): Skill | null {
     const row = this.db.prepare('SELECT * FROM skills WHERE id = ?').get(id) as
-      | SkillRow
-      | undefined;
+      SkillRow | undefined;
     return row ? mapSkillRow(row) : null;
   }
 

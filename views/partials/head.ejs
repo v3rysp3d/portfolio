@@ -6,13 +6,19 @@
   <%
     const pageTitle = title ? `${title} · ${profile.name}` : `${profile.name} — ${profile.headline}`;
     const pageDescription = (typeof description !== 'undefined' && description) ? description : profile.headline;
-    const isAdminNav = typeof nav !== 'undefined' && nav === 'admin';
+    const navKind = typeof nav !== 'undefined' ? nav : 'public';
+    const isAdminNav = navKind === 'admin';
+    // Admin pages, bare "card" pages (sign-in, interview links) and anything a
+    // controller flags are kept out of search indexes.
+    const noIndex = navKind !== 'public' || (typeof noindex !== 'undefined' && noindex);
+    const shareImage = (typeof ogImage !== 'undefined' && ogImage) ? ogImage : `${siteUrl}/og.png`;
   %>
   <title><%= pageTitle %></title>
   <meta name="description" content="<%= pageDescription %>" />
   <meta name="color-scheme" content="dark" />
-  <meta name="robots" content="<%= isAdminNav ? 'noindex, nofollow' : 'index, follow' %>" />
-  <% if (typeof canonicalUrl !== 'undefined' && canonicalUrl) { %>
+  <meta name="theme-color" content="#0b0c0f" />
+  <meta name="robots" content="<%= noIndex ? 'noindex, nofollow' : 'index, follow' %>" />
+  <% if (!noIndex && typeof canonicalUrl !== 'undefined' && canonicalUrl) { %>
     <link rel="canonical" href="<%= canonicalUrl %>" />
   <% } %>
   <% if (!isAdminNav) { %>
@@ -21,8 +27,13 @@
     <meta property="og:type" content="<%= (typeof ogType !== 'undefined' && ogType) ? ogType : 'website' %>" />
     <meta property="og:site_name" content="<%= profile.name %>" />
     <% if (typeof canonicalUrl !== 'undefined' && canonicalUrl) { %><meta property="og:url" content="<%= canonicalUrl %>" /><% } %>
-    <meta property="og:image" content="<%= (typeof ogImage !== 'undefined' && ogImage) ? ogImage : '/og.png' %>" />
+    <meta property="og:locale" content="en_NZ" />
+    <meta property="og:image" content="<%= shareImage %>" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="<%= profile.name %> — <%= profile.headline %>" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="<%= shareImage %>" />
     <meta name="twitter:title" content="<%= pageTitle %>" />
     <meta name="twitter:description" content="<%= pageDescription %>" />
   <% } %>
@@ -38,7 +49,7 @@
   <link rel="stylesheet" href="<%= asset('app.css') %>" />
   <link rel="stylesheet" href="<%= asset('print.css') %>" media="print" />
 </head>
-<body data-section="<%= typeof nav !== 'undefined' ? nav : 'public' %>" class="<%= typeof bodyClass !== 'undefined' ? bodyClass : '' %>">
+<body data-section="<%= navKind %>" class="<%= typeof bodyClass !== 'undefined' ? bodyClass : '' %>">
   <a class="skip-link" href="#main">Skip to content</a>
   <div class="grid-overlay" aria-hidden="true"></div>
   <%# Pointer-reactive layers (decorative; driven by motion/pointer.ts on
@@ -46,7 +57,6 @@
   <div class="grid-spotlight" aria-hidden="true"></div>
   <div class="crosshair" aria-hidden="true"></div>
   <div class="cursor" aria-hidden="true"><span class="cursor__dot"></span><span class="cursor__ring"></span></div>
-  <% const navKind = (typeof nav !== 'undefined') ? nav : 'public'; %>
   <% if (navKind === 'public') { %>
     <%- include('nav-public') %>
   <% } else if (navKind === 'admin') { %>

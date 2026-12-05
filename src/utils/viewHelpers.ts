@@ -15,7 +15,8 @@ export function escapeHtml(input: string): string {
 
 /**
  * Renders plain text as safe HTML paragraphs: blank lines separate paragraphs,
- * single newlines become <br>. All content is escaped before markup is added.
+ * single newlines become <br>, and a block of "- " lines becomes a bullet list.
+ * All content is escaped before markup is added.
  * Intended for use with EJS `<%- %>` (unescaped) output.
  */
 export function paragraphsHtml(text: string | null | undefined): string {
@@ -27,7 +28,15 @@ export function paragraphsHtml(text: string | null | undefined): string {
     .filter((block) => block.length > 0);
 
   return blocks
-    .map((block) => `<p>${escapeHtml(block).replace(/\n/g, '<br>')}</p>`)
+    .map((block) => {
+      const lines = block.split('\n').map((line) => line.trim());
+      // A block in which every line starts with "- " is a bullet list.
+      if (lines.every((line) => line.startsWith('- '))) {
+        const items = lines.map((line) => `<li>${escapeHtml(line.slice(2).trim())}</li>`);
+        return `<ul>\n${items.join('\n')}\n</ul>`;
+      }
+      return `<p>${escapeHtml(block).replace(/\n/g, '<br>')}</p>`;
+    })
     .join('\n');
 }
 

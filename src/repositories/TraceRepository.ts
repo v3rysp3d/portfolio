@@ -53,7 +53,9 @@ export class TraceRepository {
         input.cacheReadTokens,
         input.latencyMs,
         input.refused ? 1 : 0,
-        input.guardrailFlags && input.guardrailFlags.length ? JSON.stringify(input.guardrailFlags) : null,
+        input.guardrailFlags && input.guardrailFlags.length
+          ? JSON.stringify(input.guardrailFlags)
+          : null,
         input.estCostUsd,
         input.promptVersionHash,
       );
@@ -108,7 +110,8 @@ export class TraceRepository {
       )
       .all(`-${days} days`) as Array<{ latency_ms: number }>;
     if (!rows.length) return { p50: null, p95: null };
-    const at = (q: number): number => rows[Math.min(rows.length - 1, Math.floor(q * rows.length))].latency_ms;
+    const at = (q: number): number =>
+      rows[Math.min(rows.length - 1, Math.floor(q * rows.length))].latency_ms;
     return { p50: at(0.5), p95: at(0.95) };
   }
 

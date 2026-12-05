@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { config } from '../config/env';
+import { config } from '../config';
 import { Database } from './Database';
 import { ProjectRepository } from '../repositories/ProjectRepository';
 import { ProfileRepository } from '../repositories/ProfileRepository';
@@ -7,16 +7,18 @@ import { ExperienceRepository } from '../repositories/ExperienceRepository';
 import { SkillRepository } from '../repositories/SkillRepository';
 import { UserRepository } from '../repositories/UserRepository';
 import { AuthService } from '../services/AuthService';
+import { LoginThrottle } from '../services/LoginThrottle';
 import type { ProjectInput } from '../models/Project';
 import type { SkillInput } from '../models/Skill';
 import { RESUME_PROFILE, RESUME_TIMELINE } from './resumeData';
-
-/* eslint-disable no-console */
+import { applyContentPacks } from './contentPacks';
+import { ContentPackRepository } from '../repositories/ContentPackRepository';
+import { WorkRecordRepository } from '../repositories/WorkRecordRepository';
 
 /**
- * Idempotent seed. Each section only runs if its table is empty, so it is safe
- * to run repeatedly. All project copy is intentionally generic and
- * confidentiality-safe; refine everything from the admin panel.
+ * Idempotent seed. Each section only runs if its table is empty, and each
+ * content pack is applied once, so it is safe to run repeatedly — including on
+ * a live database after an upgrade. Refine everything from the admin panel.
  */
 async function seed(): Promise<void> {
   const database = new Database(config.databasePath);
@@ -27,7 +29,7 @@ async function seed(): Promise<void> {
   const experiences = new ExperienceRepository(conn);
   const skills = new SkillRepository(conn);
   const users = new UserRepository(conn);
-  const auth = new AuthService(users);
+  const auth = new AuthService(users, new LoginThrottle());
 
   await seedAdmin(auth);
   seedProfile(profiles);
@@ -35,9 +37,23 @@ async function seed(): Promise<void> {
   seedExperience(experiences);
   seedSkills(skills);
 
+  // Real content added since the first seed. Runs on existing databases too,
+  // once, and never overwrites what was edited in the admin panel.
+  const changes = applyContentPacks(conn, {
+    packs: new ContentPackRepository(conn),
+    profiles,
+    experiences,
+    projects,
+    skills,
+    workRecords: new WorkRecordRepository(conn),
+  });
+  for (const change of changes) console.log(`[seed] ${change}`);
+
   database.close();
   console.log('\n[seed] Done.');
 }
+
+const MIN_ADMIN_PASSWORD_LENGTH = 12;
 
 async function seedAdmin(auth: AuthService): Promise<void> {
   const username = (process.env.ADMIN_USERNAME ?? 'nathan').trim() || 'nathan';
@@ -47,6 +63,9 @@ async function seedAdmin(auth: AuthService): Promise<void> {
   if (!password) {
     password = crypto.randomBytes(15).toString('base64url'); // ~20 chars
     generated = true;
+  } else if (password.length < MIN_ADMIN_PASSWORD_LENGTH) {
+    // Same floor the change-password form enforces.
+    throw new Error(`ADMIN_PASSWORD must be at least ${MIN_ADMIN_PASSWORD_LENGTH} characters.`);
   }
 
   const created = await auth.ensureInitialAdmin(username, password);
@@ -153,7 +172,16 @@ function seedProjects(projects: ProjectRepository): void {
         'handles account and licensing logic. Written primarily in Kotlin and Java.',
       role: 'Creator & Developer',
       period: '2024 – 2025',
-      techStack: ['Kotlin', 'Java', 'C++', 'Ktor', 'JWT / Ed25519', 'Argon2id', 'AWS Lambda', 'DynamoDB'],
+      techStack: [
+        'Kotlin',
+        'Java',
+        'C++',
+        'Ktor',
+        'JWT / Ed25519',
+        'Argon2id',
+        'AWS Lambda',
+        'DynamoDB',
+      ],
       category: 'Systems & Cloud',
       repoUrl: null,
       demoUrl: null,

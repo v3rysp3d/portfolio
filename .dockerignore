@@ -1,6 +1,12 @@
 node_modules
 dist
+public/build
 data
+test
+mockups
+docs
+.github
+*.md
 *.db
 *.db-wal
 *.db-shm

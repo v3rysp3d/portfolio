@@ -6,29 +6,29 @@
     <p class="admin__subtitle">Signed in as <strong><%= currentUser.username %></strong>.</p>
   </header>
 
-  <% if (errors._) { %><div class="form-error form-error--banner"><%= errors._ %></div><% } %>
+  <% if (errors._) { %><div class="form-error form-error--banner" role="alert"><%= errors._ %></div><% } %>
 
   <form method="post" action="/admin/account/password" class="form form--card" novalidate>
-    <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+    <input type="hidden" name="_csrf" value="<%= csrfToken() %>" />
     <h2 class="form__section-title">Change password</h2>
 
     <div class="field">
       <label class="field__label" for="currentPassword">Current password</label>
-      <input class="input" id="currentPassword" name="currentPassword" type="password" autocomplete="current-password" required />
-      <% if (errors.currentPassword) { %><p class="form-error"><%= errors.currentPassword %></p><% } %>
+      <input class="input" id="currentPassword" <% if (errors.currentPassword) { %>aria-invalid="true" aria-describedby="currentPassword-error"<% } %> name="currentPassword" type="password" autocomplete="current-password" required />
+      <% if (errors.currentPassword) { %><p class="form-error" id="currentPassword-error"><%= errors.currentPassword %></p><% } %>
     </div>
 
     <div class="field">
       <label class="field__label" for="newPassword">New password</label>
-      <input class="input" id="newPassword" name="newPassword" type="password" autocomplete="new-password" required />
+      <input class="input" id="newPassword" <% if (errors.newPassword) { %>aria-invalid="true" aria-describedby="newPassword-error"<% } %> name="newPassword" type="password" autocomplete="new-password" required />
       <p class="field__hint">At least 12 characters.</p>
-      <% if (errors.newPassword) { %><p class="form-error"><%= errors.newPassword %></p><% } %>
+      <% if (errors.newPassword) { %><p class="form-error" id="newPassword-error"><%= errors.newPassword %></p><% } %>
     </div>
 
     <div class="field">
       <label class="field__label" for="confirmPassword">Confirm new password</label>
-      <input class="input" id="confirmPassword" name="confirmPassword" type="password" autocomplete="new-password" required />
-      <% if (errors.confirmPassword) { %><p class="form-error"><%= errors.confirmPassword %></p><% } %>
+      <input class="input" id="confirmPassword" <% if (errors.confirmPassword) { %>aria-invalid="true" aria-describedby="confirmPassword-error"<% } %> name="confirmPassword" type="password" autocomplete="new-password" required />
+      <% if (errors.confirmPassword) { %><p class="form-error" id="confirmPassword-error"><%= errors.confirmPassword %></p><% } %>
     </div>
 
     <div class="form-actions">

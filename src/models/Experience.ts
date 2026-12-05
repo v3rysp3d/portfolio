@@ -13,6 +13,8 @@ export interface Experience {
   startDate: string | null;
   endDate: string | null;
   summary: string | null;
+  /** CV bullets shown under the entry, in order. */
+  highlights: string[];
   url: string | null;
   sortOrder: number;
 }
@@ -26,6 +28,7 @@ export interface ExperienceRow {
   start_date: string | null;
   end_date: string | null;
   summary: string | null;
+  highlights: string;
   url: string | null;
   sort_order: number;
 }
@@ -38,8 +41,18 @@ export interface ExperienceInput {
   startDate: string | null;
   endDate: string | null;
   summary: string | null;
+  highlights: string[];
   url: string | null;
   sortOrder: number;
+}
+
+/** Highlights are stored as text, one bullet per line. */
+export function splitHighlights(text: string): string[] {
+  return text
+    .replace(/\r\n/g, '\n')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0);
 }
 
 function normaliseKind(value: string): ExperienceKind {
@@ -56,6 +69,7 @@ export function mapExperienceRow(row: ExperienceRow): Experience {
     startDate: row.start_date,
     endDate: row.end_date,
     summary: row.summary,
+    highlights: splitHighlights(row.highlights),
     url: row.url,
     sortOrder: row.sort_order,
   };

@@ -1,0 +1,75 @@
+<%- include('../partials/head', { nav: 'admin', bodyClass: 'page-admin' }) %>
+
+<%
+  const field = (name) => ({
+    value: form[name] === undefined || form[name] === null ? '' : form[name],
+    error: errors[name],
+  });
+%>
+
+<section class="admin admin--narrow">
+  <header class="admin__head">
+    <h1 class="admin__title">Work record</h1>
+    <p class="admin__subtitle">
+      The in-depth page about your current role, shown at <a href="/work" target="_blank" rel="noopener">/work</a> and summarised on the home page.
+      Lists are edited one item per line, with fields separated by <code>|</code>.
+    </p>
+  </header>
+
+  <% if (errors._) { %><div class="form-error form-error--banner" role="alert"><%= errors._ %></div><% } %>
+
+  <form method="post" action="/admin/work-record" class="form form--card" novalidate>
+    <input type="hidden" name="_csrf" value="<%= csrfToken() %>" />
+
+    <% const text = (name, label, hint, required) => { const f = field(name); %>
+      <div class="field">
+        <label class="field__label" for="<%= name %>"><%= label %><% if (required) { %> <span class="req">*</span><% } %></label>
+        <input class="input" id="<%= name %>" name="<%= name %>" value="<%= f.value %>" <% if (required) { %>required<% } %> <% if (f.error) { %>aria-invalid="true" aria-describedby="<%= name %>-error"<% } %> />
+        <% if (hint) { %><p class="field__hint"><%= hint %></p><% } %>
+        <% if (f.error) { %><p class="form-error" id="<%= name %>-error"><%= f.error %></p><% } %>
+      </div>
+    <% }; %>
+    <% const area = (name, label, hint, rows) => { const f = field(name); %>
+      <div class="field">
+        <label class="field__label" for="<%= name %>"><%= label %></label>
+        <textarea class="input textarea" id="<%= name %>" name="<%= name %>" rows="<%= rows %>" <% if (f.error) { %>aria-invalid="true" aria-describedby="<%= name %>-error"<% } %>><%= f.value %></textarea>
+        <% if (hint) { %><p class="field__hint"><%= hint %></p><% } %>
+        <% if (f.error) { %><p class="form-error" id="<%= name %>-error"><%= f.error %></p><% } %>
+      </div>
+    <% }; %>
+
+    <% text('title', 'Title', 'The page heading, e.g. your name and the company.', true); %>
+    <% text('meta', 'Role line', 'Job title, team and dates.', false); %>
+    <% area('lede', 'Introduction', null, 5); %>
+    <% area('figures', 'Headline figures', 'One per line: value | label', 5); %>
+
+    <% text('chartTitle', 'Chart heading', null, false); %>
+    <% text('chartSubtitle', 'Chart subheading', null, false); %>
+    <% area('months', 'Chart months', 'One per line: month | count | caption. Add "| partial" to mark a month still in progress. The busiest month is highlighted automatically.', 11); %>
+    <% area('chartNote', 'Chart footnote', 'Where the numbers come from and what they leave out.', 3); %>
+
+    <% area('builtIntro', '“What I built” introduction', null, 3); %>
+    <% text('projectCategory', 'Project category', 'Visible projects with exactly this category are listed under “What I built”.', false); %>
+
+    <% area('beyondIntro', '“Beyond the code” introduction', null, 2); %>
+    <% area('beyondItems', '“Beyond the code” items', 'One per line: title | text', 11); %>
+    <% area('sourceNote', 'Source note', 'Shown at the foot of the page.', 2); %>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn--accent">Save work record</button>
+      <a href="/admin" class="btn btn--ghost">Cancel</a>
+    </div>
+  </form>
+
+  <% if (exists) { %>
+    <form method="post" action="/admin/work-record/delete" class="form form--card" data-confirm="Remove the work record? The /work page and its home-page section will disappear.">
+      <input type="hidden" name="_csrf" value="<%= csrfToken() %>" />
+      <p class="field__hint">Removing the record hides /work and its home-page section. Projects and timeline entries are not touched.</p>
+      <div class="form-actions">
+        <button type="submit" class="btn btn--danger">Remove work record</button>
+      </div>
+    </form>
+  <% } %>
+</section>
+
+<%- include('../partials/footer') %>

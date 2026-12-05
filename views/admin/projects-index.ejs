@@ -36,7 +36,7 @@
                   <a class="btn btn--ghost btn--sm" href="/projects/<%= p.slug %>" target="_blank" rel="noopener">View</a>
                   <a class="btn btn--ghost btn--sm" href="/admin/projects/<%= p.id %>/edit">Edit</a>
                   <form class="inline-form" method="post" action="/admin/projects/<%= p.id %>/delete" data-confirm="Delete “<%= p.title %>”? This cannot be undone.">
-                    <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                    <input type="hidden" name="_csrf" value="<%= csrfToken() %>" />
                     <button class="btn btn--danger btn--sm" type="submit">Delete</button>
                   </form>
                 </div>

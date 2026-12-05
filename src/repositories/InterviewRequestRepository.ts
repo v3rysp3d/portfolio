@@ -43,8 +43,7 @@ export class InterviewRequestRepository {
 
   findById(id: number): InterviewRequest | null {
     const row = this.db.prepare('SELECT * FROM interview_requests WHERE id = ?').get(id) as
-      | InterviewRequestRow
-      | undefined;
+      InterviewRequestRow | undefined;
     return row ? mapInterviewRequestRow(row) : null;
   }
 
@@ -55,10 +54,38 @@ export class InterviewRequestRepository {
     return row ? mapInterviewRequestRow(row) : null;
   }
 
+  /**
+   * Atomically moves a request from `pending` to a decision. Returns false if
+   * it was not pending, so two racing clicks (or a replayed form) can never
+   * both act on the same request.
+   */
+  decide(id: number, status: 'approved' | 'declined'): boolean {
+    const info = this.db
+      .prepare(
+        `UPDATE interview_requests SET status = ?, decided_at = datetime('now')
+          WHERE id = ? AND status = 'pending'`,
+      )
+      .run(status, id);
+    return info.changes === 1;
+  }
+
+  /** Returns a request to `pending` (its approval could not be completed). */
+  reopen(id: number): void {
+    this.db
+      .prepare("UPDATE interview_requests SET status = 'pending', decided_at = NULL WHERE id = ?")
+      .run(id);
+  }
+
+  delete(id: number): void {
+    this.db.prepare('DELETE FROM interview_requests WHERE id = ?').run(id);
+  }
+
   /** Records the decision (approved/declined/expired) and stamps decided_at. */
   updateStatus(id: number, status: InterviewRequestStatus): void {
     this.db
-      .prepare("UPDATE interview_requests SET status = ?, decided_at = datetime('now') WHERE id = ?")
+      .prepare(
+        "UPDATE interview_requests SET status = ?, decided_at = datetime('now') WHERE id = ?",
+      )
       .run(status, id);
   }
 
